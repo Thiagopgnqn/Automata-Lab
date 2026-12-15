@@ -1,0 +1,176 @@
+/**
+ * Motor de audio sintetizado en tiempo real con Web Audio API.
+ * Sin archivos de audio externos (.mp3, .wav, .ogg).
+ * Se inicializa únicamente tras el primer gesto de quien usa la app.
+ */
+
+const MUTE_STORAGE_KEY = 'automata-lab:muted';
+
+let audioContext: AudioContext | null = null;
+let cachedMuted: boolean | null = null;
+
+function readStoredMute(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  try {
+    return window.localStorage.getItem(MUTE_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** Devuelve si el audio está silenciado (persistido en localStorage). */
+export function getMuted(): boolean {
+  if (cachedMuted === null) {
+    cachedMuted = readStoredMute();
+  }
+  return cachedMuted;
+}
+
+/** Guarda el estado de silencio en memoria y en localStorage. */
+export function setMuted(muted: boolean): void {
+  cachedMuted = muted;
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(MUTE_STORAGE_KEY, String(muted));
+  } catch {
+    // Si localStorage no está disponible, mantenemos el estado en memoria.
+  }
+}
+
+/** Alterna entre silenciado y activo y devuelve el nuevo estado. */
+export function toggleMuted(): boolean {
+  const next = !getMuted();
+  setMuted(next);
+  return next;
+}
+
+function ensureContext(): AudioContext | null {
+  if (getMuted() || typeof window === 'undefined') {
+    return null;
+  }
+
+  const AudioCtx =
+    window.AudioContext ||
+    (window as Window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+
+  if (!AudioCtx) {
+    return null;
+  }
+
+  if (!audioContext) {
+    try {
+      audioContext = new AudioCtx();
+    } catch {
+      return null;
+    }
+  }
+
+  if (audioContext.state === 'suspended') {
+    void audioContext.resume().catch(() => {
+      // El navegador todavía espera un gesto directo; no rompemos la UI.
+    });
+  }
+
+  return audioContext.state === 'running' || audioContext.state === 'suspended'
+    ? audioContext
+    : null;
+}
+
+function playTone(options: {
+  type: OscillatorType;
+  startFreq: number;
+  endFreq: number;
+  durationSec: number;
+  peakGain: number;
+  delaySec?: number;
+}): void {
+  const ctx = ensureContext();
+  if (!ctx) {
+    return;
+  }
+
+  const now = ctx.currentTime + (options.delaySec ?? 0);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = options.type;
+  osc.frequency.setValueAtTime(options.startFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(
+    Math.max(40, options.endFreq),
+    now + options.durationSec,
+  );
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(options.peakGain, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + options.durationSec);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + options.durationSec + 0.015);
+}
+
+/** Tick suave al mover el cabezal sin cambiar el símbolo de la celda. */
+export function playHeadMove(): void {
+  playTone({
+    type: 'sine',
+    startFreq: 520,
+    endFreq: 360,
+    durationSec: 0.045,
+    peakGain: 0.07,
+  });
+}
+
+/** "Pop" sutil al escribir un símbolo nuevo en la celda. */
+export function playCellWrite(): void {
+  playTone({
+    type: 'triangle',
+    startFreq: 620,
+    endFreq: 940,
+    durationSec: 0.06,
+    peakGain: 0.09,
+  });
+}
+
+/** Sonido distinto y suave al retroceder un paso en el historial. */
+export function playStepBack(): void {
+  playTone({
+    type: 'sine',
+    startFreq: 430,
+    endFreq: 270,
+    durationSec: 0.055,
+    peakGain: 0.065,
+  });
+}
+
+/** Arpegio corto de éxito cuando la máquina termina aceptando. */
+export function playAccept(): void {
+  const notes = [523.25, 659.25, 783.99, 1046.5]; // Do5, Mi5, Sol5, Do6
+  notes.forEach((freq, index) => {
+    playTone({
+      type: 'triangle',
+      startFreq: freq,
+      endFreq: freq,
+      durationSec: 0.14,
+      peakGain: 0.085,
+      delaySec: index * 0.065,
+    });
+  });
+}
+
+/** Zumbido amable cuando la máquina rechaza o frena por límite de pasos. */
+export function playRejectOrLimit(): void {
+  playTone({
+    type: 'triangle',
+    startFreq: 195,
+    endFreq: 145,
+    durationSec: 0.19,
+    peakGain: 0.095,
+  });
+}
