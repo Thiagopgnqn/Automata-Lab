@@ -1,9 +1,11 @@
 import type { MascotMood } from '../../hooks/useMascotMood';
+import type { StateColorScheme } from '../../stateColors';
 import styles from './Mascot.module.css';
 
 interface MascotProps {
   mood: MascotMood;
   stateName: string;
+  stateColor?: StateColorScheme;
 }
 
 function getMoodClass(mood: MascotMood): string {
@@ -49,7 +51,7 @@ function getPupilOffset(mood: MascotMood): { dx: number; dy: number } {
  * Cabi: el cabezal de la Máquina de Turing hecho personaje en SVG plano.
  * Es puramente decorativo (aria-hidden="true").
  */
-export function Mascot({ mood, stateName }: MascotProps) {
+export function Mascot({ mood, stateName, stateColor }: MascotProps) {
   const { dx, dy } = getPupilOffset(mood);
   const tagStateClass =
     mood === 'accepted'
@@ -60,13 +62,24 @@ export function Mascot({ mood, stateName }: MascotProps) {
           ? styles.stateTagLimit
           : '';
 
+  const tagStyle =
+    !tagStateClass && stateColor
+      ? {
+          backgroundColor: stateColor.bg,
+          color: stateColor.fg,
+          borderColor: '#1F1E1C',
+        }
+      : undefined;
+
   return (
     <div
       className={`${styles.cabiRoot} ${getMoodClass(mood)}`}
       data-cabi-mood={mood}
       aria-hidden="true"
     >
-      <span className={`${styles.stateTag} ${tagStateClass}`}>{stateName}</span>
+      <span className={`${styles.stateTag} ${tagStateClass}`} style={tagStyle}>
+        {stateName}
+      </span>
 
       <div className={styles.figure}>
         <svg

@@ -1,13 +1,23 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { FormEvent } from 'react';
 import { getVisibleTapeCells } from '../../../engine/automata/tm/tape';
 import { BLANK_SYMBOL } from '../../../engine/core/types';
+import type { ValidationIssue } from '../../../engine/core/types';
 import type {
   TMSimulationSession,
   TMSnapshot,
 } from '../../../engine/automata/tm/types';
 import { useMascotMood } from '../../hooks/useMascotMood';
 import type { PlaybackSpeed, WritePulse } from '../../hooks/useTMSimulation';
+import type { StateColorScheme } from '../../stateColors';
 import {
   IconPause,
   IconPlay,
@@ -16,14 +26,26 @@ import {
   IconStepForward,
 } from '../Icons';
 import { Mascot } from '../Mascot/Mascot';
+import { MonoText } from '../MonoText';
 import styles from './TapeStage.module.css';
 
 const SPEED_OPTIONS: PlaybackSpeed[] = [0.5, 1, 2, 4];
+
+interface BubblePosition {
+  left: number;
+  bottom: number;
+  tailLeft: number;
+  requiredTopPadding: number;
+}
 
 interface TapeStageProps {
   session: TMSimulationSession | null;
   snapshot: TMSnapshot | null;
   currentStateName: string;
+  currentStateColor?: StateColorScheme;
+  stateNames: string[];
+  isCompiled: boolean;
+  compileIssues: ValidationIssue[];
   tapeInput: string;
   formattedOutput: string;
   isPlaying: boolean;
@@ -42,6 +64,10 @@ export function TapeStage({
   session,
   snapshot,
   currentStateName,
+  currentStateColor,
+  stateNames,
+  isCompiled,
+  compileIssues,
   tapeInput,
   formattedOutput,
   isPlaying,
@@ -63,10 +89,17 @@ export function TapeStage({
     speed,
     lastWritePulse,
     cabiSpeaks,
+    isCompiled,
+    compileIssues,
   });
+
   const [draftInput, setDraftInput] = useState(tapeInput);
+  const [bubblePos, setBubblePos] = useState<BubblePosition | null>(null);
+
+  const tapeWindowRef = useRef<HTMLDivElement | null>(null);
   const tapeScrollRef = useRef<HTMLDivElement | null>(null);
   const headCellRef = useRef<HTMLDivElement | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
   const inputId = useId();
 
   useEffect(() => {
@@ -79,6 +112,48 @@ export function TapeStage({
     }
     return getVisibleTapeCells(snapshot.tape, snapshot.headIndex, 3);
   }, [snapshot]);
+
+  const updateBubblePosition = useCallback(() => {
+    const winEl = tapeWindowRef.current;
+    const headEl = headCellRef.current;
+    const bubbleEl = bubbleRef.current;
+    if (!winEl || !headEl || !bubbleEl) {
+      setBubblePos(null);
+      return;
+    }
+
+    const winRect = winEl.getBoundingClientRect();
+    const headRect = headEl.getBoundingClientRect();
+    const bubbleWidth = bubbleEl.offsetWidth;
+    const bubbleHeight = bubbleEl.offsetHeight;
+
+    const cabiCenterX = headRect.left - winRect.left + headRect.width / 2;
+    const minLeft = 4;
+    const maxLeft = Math.max(minLeft, winRect.width - bubbleWidth - 4);
+    const desiredLeft = cabiCenterX - bubbleWidth / 2;
+    const clampedLeft = Math.min(maxLeft, Math.max(minLeft, desiredLeft));
+
+    const rawTailLeft = cabiCenterX - clampedLeft;
+    const tailLeft = Math.min(
+      Math.max(14, rawTailLeft),
+      Math.max(14, bubbleWidth - 14),
+    );
+
+    const headSlotEl = headEl.querySelector<HTMLElement>('[data-cabi-slot]');
+    const cabiHeight = headSlotEl ? headSlotEl.offsetHeight : 82;
+    const cabiTopRel = headSlotEl
+      ? headSlotEl.getBoundingClientRect().top - winRect.top
+      : headRect.top - winRect.top - 80;
+    const bottomFromWin = Math.max(92, winRect.height - cabiTopRel + 10);
+    const requiredTopPadding = Math.ceil(cabiHeight + bubbleHeight + 26);
+
+    setBubblePos({
+      left: Math.round(clampedLeft),
+      bottom: Math.round(bottomFromWin),
+      tailLeft: Math.round(tailLeft),
+      requiredTopPadding,
+    });
+  }, []);
 
   // Centra suavemente el cabezal dentro de la pista de casilleros.
   useEffect(() => {
@@ -98,7 +173,36 @@ export function TapeStage({
       left: Math.max(0, targetLeft),
       behavior: prefersReduced ? 'auto' : 'smooth',
     });
-  }, [snapshot?.headIndex, cells.length]);
+
+    const rafId = window.requestAnimationFrame(updateBubblePosition);
+    const timerId = window.setTimeout(updateBubblePosition, 220);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [snapshot?.headIndex, cells.length, updateBubblePosition]);
+
+  useLayoutEffect(() => {
+    if (!bubbleText) {
+      setBubblePos(null);
+      return;
+    }
+    updateBubblePosition();
+  }, [bubbleText, snapshot?.headIndex, currentStateName, updateBubblePosition]);
+
+  useEffect(() => {
+    const scrollEl = tapeScrollRef.current;
+    if (!scrollEl) {
+      return;
+    }
+    const handleUpdate = () => updateBubblePosition();
+    scrollEl.addEventListener('scroll', handleUpdate, { passive: true });
+    window.addEventListener('resize', handleUpdate);
+    return () => {
+      scrollEl.removeEventListener('scroll', handleUpdate);
+      window.removeEventListener('resize', handleUpdate);
+    };
+  }, [updateBubblePosition]);
 
   const handleLoadSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -110,29 +214,64 @@ export function TapeStage({
   const stepLimit = session?.stepLimit ?? 500;
   const isHalted =
     status === 'halted_accepted' || status === 'halted_rejected';
+  const canPlay = isCompiled && Boolean(session);
   const canStepForward =
-    Boolean(session) && !isHalted && status !== 'paused_step_limit';
-  const canStepBackward = Boolean(session) && (session?.cursor ?? 0) > 0;
+    isCompiled &&
+    Boolean(session) &&
+    !isHalted &&
+    status !== 'paused_step_limit';
+  const canStepBackward =
+    isCompiled && Boolean(session) && (session?.cursor ?? 0) > 0;
   const appliedRule = snapshot?.lastAppliedTransition?.label ?? '—';
+
+  // Si hay error de compilación igual mostramos un casillero con Cabi sobre la cinta para explicarlo.
+  const displayCells = useMemo(() => {
+    if (cells.length > 0) {
+      return cells;
+    }
+    return [
+      { index: 0, symbol: BLANK_SYMBOL, isHead: true },
+      { index: 1, symbol: BLANK_SYMBOL, isHead: false },
+      { index: 2, symbol: BLANK_SYMBOL, isHead: false },
+    ];
+  }, [cells]);
 
   let waveOrder = 0;
 
   return (
     <section className={styles.stage} aria-label="Cinta de la Máquina de Turing">
       <p className={styles.statusLine} aria-live="polite">
-        estado {currentStateName} · paso {step}/{stepLimit} · regla{' '}
-        {appliedRule}
+        {isCompiled
+          ? `estado ${currentStateName} · paso ${step}/${stepLimit} · regla ${appliedRule}`
+          : 'programa con errores · revisá los bloques de abajo para ejecutar'}
       </p>
 
-      {cabiSpeaks && (
-        <div className={styles.bubbleBar} aria-hidden="true">
-          {bubbleText && (
-            <span className={styles.cabiBubble}>{bubbleText}</span>
-          )}
-        </div>
-      )}
+      <div ref={tapeWindowRef} className={styles.tapeWindow}>
+        {cabiSpeaks && bubbleText && (
+          <div
+            ref={bubbleRef}
+            className={`${styles.cabiBubble} ${
+              !isCompiled || status === 'halted_rejected'
+                ? styles.cabiBubbleError
+                : ''
+            }`}
+            style={{
+              left: bubblePos ? `${bubblePos.left}px` : '8px',
+              bottom: bubblePos ? `${bubblePos.bottom}px` : 'calc(100% - 54px)',
+              visibility: bubblePos ? 'visible' : 'hidden',
+            }}
+            aria-hidden="true"
+          >
+            <MonoText text={bubbleText} extraNames={stateNames} />
+            <span
+              className={styles.cabiTail}
+              style={{
+                left: bubblePos ? `${bubblePos.tailLeft}px` : '24px',
+              }}
+            />
+          </div>
+        )}
 
-      <div className={styles.tapeWindow}>
         <div
           key={
             status === 'halted_rejected'
@@ -141,19 +280,25 @@ export function TapeStage({
           }
           ref={tapeScrollRef}
           className={`${styles.tapeScroll} ${
-            status === 'halted_rejected' ? styles.tapeShake : ''
-          }`}
+            cabiSpeaks && bubbleText ? styles.tapeScrollWithBubble : ''
+          } ${status === 'halted_rejected' ? styles.tapeShake : ''}`}
+          style={
+            cabiSpeaks && bubbleText && bubblePos
+              ? { paddingTop: `${bubblePos.requiredTopPadding}px` }
+              : undefined
+          }
           role="region"
           aria-label="Cinta"
           tabIndex={0}
         >
-          {cells.map((cell) => {
+          {displayCells.map((cell) => {
             const isBlank = cell.symbol === BLANK_SYMBOL;
             const isWrittenNow =
               lastWritePulse !== null &&
               lastWritePulse.cellIndex === cell.index &&
               lastWritePulse.step === step;
-            const shouldWave = status === 'halted_accepted' && !isBlank;
+            const shouldWave =
+              isCompiled && status === 'halted_accepted' && !isBlank;
             const delayMs = shouldWave ? waveOrder++ * 42 : 0;
 
             return (
@@ -167,8 +312,13 @@ export function TapeStage({
                     <div
                       key={`head-${step}-${cell.index}`}
                       className={styles.headSlot}
+                      data-cabi-slot
                     >
-                      <Mascot mood={mood} stateName={currentStateName} />
+                      <Mascot
+                        mood={mood}
+                        stateName={currentStateName}
+                        stateColor={currentStateColor}
+                      />
                     </div>
                   )}
                   <div
@@ -206,7 +356,7 @@ export function TapeStage({
       </div>
 
       <div role="status" aria-live="polite">
-        {status === 'halted_accepted' && (
+        {isCompiled && status === 'halted_accepted' && (
           <div
             className={`${styles.feedbackBanner} ${styles.feedbackAccepted}`}
           >
@@ -219,19 +369,22 @@ export function TapeStage({
           </div>
         )}
 
-        {status === 'halted_rejected' && (
+        {isCompiled && status === 'halted_rejected' && (
           <div
             className={`${styles.feedbackBanner} ${styles.feedbackRejected}`}
           >
-            <span>
-              {snapshot?.missingPair
-                ? `Se trabó: no hay regla para (${snapshot.missingPair.stateName}, ${snapshot.missingPair.readSymbol}).`
-                : `Se trabó en ${currentStateName}, que no es estado final.`}
-            </span>
+            <MonoText
+              text={
+                snapshot?.missingPair
+                  ? `Se trabó: no hay regla para (${snapshot.missingPair.stateName}, ${snapshot.missingPair.readSymbol}).`
+                  : `Se trabó en ${currentStateName}, que no es estado final.`
+              }
+              extraNames={stateNames}
+            />
           </div>
         )}
 
-        {status === 'paused_step_limit' && (
+        {isCompiled && status === 'paused_step_limit' && (
           <div className={`${styles.feedbackBanner} ${styles.feedbackLimit}`}>
             <span>Llegó a {stepLimit} pasos. ¿Seguimos probando?</span>
             <button
@@ -253,6 +406,7 @@ export function TapeStage({
         <button
           type="button"
           className={styles.transportBtn}
+          disabled={!isCompiled}
           onClick={() => onReset()}
           title="Reiniciar (R)"
         >
@@ -274,7 +428,7 @@ export function TapeStage({
         <button
           type="button"
           className={`${styles.transportBtn} ${styles.playBtn}`}
-          disabled={!session}
+          disabled={!canPlay}
           onClick={onTogglePlay}
           title="Play o pausar (Espacio)"
         >

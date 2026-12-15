@@ -1,0 +1,537 @@
+.editorWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Pestañas debajo de la cinta */
+.tabsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.45rem;
+  border-bottom: 2px solid var(--text-ink);
+  padding-bottom: 0.55rem;
+}
+
+.tabBtn {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-ctrl);
+  border: 2px solid var(--text-ink);
+  background-color: transparent;
+  color: var(--text-ink);
+  font-weight: 700;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tabActive {
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
+}
+
+.tabDisabled {
+  border-color: var(--text-muted);
+  color: var(--text-muted);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.tabTag {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Barra superior de acciones del editor */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.toolbarGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.primaryActionBtn,
+.secondaryActionBtn {
+  min-height: 42px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-ctrl);
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.primaryActionBtn {
+  border: 0;
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
+}
+
+.primaryActionBtn:hover {
+  background-color: var(--bg-sidebar-hover);
+}
+
+.secondaryActionBtn {
+  border: 2px solid var(--text-ink);
+  background-color: transparent;
+  color: var(--text-ink);
+}
+
+.secondaryActionBtn:hover {
+  background-color: var(--bg-sand-deep);
+}
+
+.undoBanner {
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
+  border-radius: var(--radius-ctrl);
+  padding: 0.6rem 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.undoBanner :focus-visible {
+  outline: var(--focus-ring-dark);
+  outline-offset: 2px;
+}
+
+.undoActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.undoBtn {
+  min-height: 36px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 4px;
+  border: 0;
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+  font-weight: 700;
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.undoCloseBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  border: 0;
+  background-color: var(--bg-sidebar-elevated);
+  color: var(--text-bone);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.globalIssues {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.issueError {
+  border-radius: var(--radius-ctrl);
+  background-color: var(--status-error-bg);
+  color: var(--status-error-fg);
+  border-left: 4px solid var(--status-error-fg);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.issueWarning {
+  border-radius: var(--radius-ctrl);
+  background-color: var(--status-warn-bg);
+  color: var(--status-warn-fg);
+  border-left: 4px solid var(--status-warn-fg);
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Lista de bloques de estado */
+.statesList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.stateBlock {
+  border-radius: var(--radius-ctrl);
+  overflow: visible;
+  border: 2px solid var(--text-ink);
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.stateBlockActive {
+  box-shadow: 0 0 0 4px var(--accent-tm);
+}
+
+.stateHeader {
+  padding: 0.65rem 0.8rem;
+  border-radius: 3px 3px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.stateNameWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.stateNameInput {
+  width: 100%;
+  max-width: 170px;
+  min-height: 36px;
+  padding: 0.25rem 0.55rem;
+  border-radius: 4px;
+  border: 2px solid #1f1e1c;
+  background-color: #ffffff;
+  color: #1f1e1c;
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.stateControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.flagBtn {
+  min-height: 36px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  border: 2px solid rgba(31, 30, 28, 0.45);
+  background-color: rgba(255, 255, 255, 0.86);
+  color: #1f1e1c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.flagBtn[aria-pressed='true'] {
+  background-color: #1f1e1c;
+  border-color: #1f1e1c;
+  color: #f6f1e7;
+}
+
+.deleteStateBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  border: 2px solid rgba(31, 30, 28, 0.35);
+  background-color: rgba(255, 255, 255, 0.86);
+  color: #1f1e1c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deleteStateBtn:hover {
+  background-color: #fbe5e3;
+  color: #991f1a;
+}
+
+.stateBody {
+  padding: 0.75rem;
+  border-radius: 0 0 3px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.emptyRulesNote {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+/* Pieza-regla estilo Scratch con muesca de encastre y casilleros blancos */
+.rulePiece {
+  position: relative;
+  border-radius: 5px;
+  border: 2px solid #1f1e1c;
+  background-color: #fffdf8;
+  padding: 0.65rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: box-shadow 160ms ease, background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+/* Muesca de encastre estilo Scratch en el borde superior de la pieza */
+.rulePiece::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 18px;
+  width: 24px;
+  height: 5px;
+  background-color: var(--notch-bg, #f4ede1);
+  border-left: 2px solid #1f1e1c;
+  border-right: 2px solid #1f1e1c;
+  border-bottom: 2px solid #1f1e1c;
+  border-radius: 0 0 3px 3px;
+}
+
+.rulePieceActive {
+  background-color: #fff1db;
+  border-color: var(--accent-tm-text);
+  box-shadow: 0 0 0 3px var(--accent-tm);
+}
+
+.rulePieceError {
+  border-color: var(--status-error-fg);
+  box-shadow: 0 0 0 2px var(--status-error-fg);
+}
+
+.ruleSentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem 0.48rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-ink);
+}
+
+.arrow {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.slotSelect {
+  min-height: 36px;
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  border: 2px solid var(--text-ink);
+  background-color: #ffffff;
+  color: var(--text-ink);
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.moveSegmented {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 34px);
+  border: 2px solid var(--text-ink);
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.moveBtn {
+  min-height: 32px;
+  border: 0;
+  border-right: 1px solid var(--text-ink);
+  background-color: transparent;
+  color: var(--text-ink);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0;
+}
+
+.moveBtn:last-child {
+  border-right: 0;
+}
+
+.moveBtn[aria-pressed='true'] {
+  background-color: var(--text-ink);
+  color: var(--text-bone);
+}
+
+.deleteRuleBtn {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  border: 1px solid var(--text-muted);
+  background-color: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deleteRuleBtn:hover {
+  background-color: #fbe5e3;
+  border-color: #991f1a;
+  color: #991f1a;
+}
+
+.addRuleBtn {
+  align-self: flex-start;
+  min-height: 38px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+  border: 2px dashed var(--text-ink);
+  background-color: rgba(255, 255, 255, 0.7);
+  color: var(--text-ink);
+  font-weight: 700;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.addRuleBtn:hover {
+  background-color: #ffffff;
+}
+
+/* SymbolPickerPopover */
+.pickerRoot {
+  position: relative;
+  display: inline-block;
+}
+
+.slotBtn {
+  min-height: 36px;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  border: 2px solid var(--text-ink);
+  background-color: #ffffff;
+  color: var(--text-ink);
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.slotBtnEmpty {
+  border-color: var(--status-error-fg);
+  color: var(--status-error-fg);
+}
+
+.symbolPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 35;
+  width: min(275px, calc(100vw - 2.5rem));
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
+  border-radius: var(--radius-ctrl);
+  padding: 0.75rem;
+  box-shadow: 0 14px 30px rgba(31, 30, 28, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.symbolPopover :focus-visible {
+  outline: var(--focus-ring-dark);
+  outline-offset: 2px;
+}
+
+.symbolPopoverHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.symbolPopoverTitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.symbolPopoverClose {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--bg-sidebar-elevated);
+  color: var(--text-bone);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.othersBtn {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.35rem 0.6rem;
+  border-radius: 4px;
+  border: 2px solid #5c554c;
+  background-color: var(--bg-sidebar-elevated);
+  color: var(--text-bone);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.othersBtn[aria-pressed='true'] {
+  background-color: var(--accent-tm);
+  border-color: var(--accent-tm);
+  color: #1f1e1c;
+}
+
+.symbolChipsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.symbolChip {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0.25rem 0.45rem;
+  border-radius: 4px;
+  border: 2px solid #5c554c;
+  background-color: var(--bg-sidebar-elevated);
+  color: var(--text-bone);
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.symbolChip[aria-pressed='true'] {
+  background-color: var(--text-bone);
+  border-color: var(--text-bone);
+  color: #1f1e1c;
+}
+
+@media (min-width: 768px) {
+  .stateHeader {
+    padding: 0.7rem 1rem;
+  }
+
+  .stateBody {
+    padding: 0.9rem 1rem;
+  }
+}

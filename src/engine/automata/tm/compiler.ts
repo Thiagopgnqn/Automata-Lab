@@ -1,6 +1,11 @@
 import { BLANK_SYMBOL } from '../../core/types';
 import type { CompileResult, HeadMove, ValidationIssue } from '../../core/types';
-import type { CompiledTM, TMBlockProgram, TMCompiledTransition } from './types';
+import type {
+  CompiledTM,
+  TMBlockProgram,
+  TMCompiledTransition,
+  TMRuleBlock,
+} from './types';
 
 const VALID_MOVES: ReadonlySet<HeadMove> = new Set(['I', 'D', 'P']);
 
@@ -30,6 +35,44 @@ function isValidTapeSymbol(symbol: string): boolean {
 function pushUniqueSymbol(target: string[], symbol: string): void {
   if (!target.includes(symbol)) {
     target.push(symbol);
+  }
+}
+
+function validateRuleCommon(
+  rule: TMRuleBlock,
+  stateId: string,
+  stateLabel: string,
+  stateById: Map<string, unknown>,
+  issues: ValidationIssue[],
+): void {
+  if (!stateById.has(rule.nextStateId)) {
+    issues.push({
+      code: 'invalid_target_state',
+      severity: 'error',
+      stateId,
+      ruleId: rule.id,
+      message: `Una regla de "${stateLabel}" apunta a un estado destino que ya no existe.`,
+    });
+  }
+
+  if (!VALID_MOVES.has(rule.move)) {
+    issues.push({
+      code: 'invalid_move',
+      severity: 'error',
+      stateId,
+      ruleId: rule.id,
+      message: `Movimiento inválido en "${stateLabel}": usá I, D o P.`,
+    });
+  }
+
+  if (rule.write.mode === 'fixed' && !isValidTapeSymbol(rule.write.symbol)) {
+    issues.push({
+      code: 'invalid_symbol',
+      severity: 'error',
+      stateId,
+      ruleId: rule.id,
+      message: `El símbolo de escritura "${rule.write.symbol}" en "${stateLabel}" no es válido.`,
+    });
   }
 }
 
@@ -136,13 +179,33 @@ export function compileTMProgram(program: TMBlockProgram): CompileResult<Compile
     pushUniqueSymbol(gamma, symbol);
   }
 
+  // Recolectamos previamente todos los símbolos válidos de lectura/escritura
+  // para que "todos los demás símbolos" conozca el Γ completo antes de expandir.
+  for (const state of program.states) {
+    for (const rule of state.rules) {
+      if (!rule.readOthers) {
+        for (const readSymbol of rule.readSymbols) {
+          if (isValidTapeSymbol(readSymbol)) {
+            pushUniqueSymbol(gamma, readSymbol);
+          }
+        }
+      }
+      if (rule.write.mode === 'fixed' && isValidTapeSymbol(rule.write.symbol)) {
+        pushUniqueSymbol(gamma, rule.write.symbol);
+      }
+    }
+  }
+  pushUniqueSymbol(gamma, BLANK_SYMBOL);
+
   const delta: Record<string, TMCompiledTransition> = {};
 
   for (const state of program.states) {
     const stateLabel = state.name.trim() || state.id;
     const seenReadSymbolsInState = new Set<string>();
+    const explicitRules = state.rules.filter((rule) => !rule.readOthers);
+    const othersRules = state.rules.filter((rule) => Boolean(rule.readOthers));
 
-    for (const rule of state.rules) {
+    for (const rule of explicitRules) {
       if (rule.readSymbols.length === 0) {
         issues.push({
           code: 'empty_read_symbols',
@@ -154,35 +217,7 @@ export function compileTMProgram(program: TMBlockProgram): CompileResult<Compile
         continue;
       }
 
-      if (!stateById.has(rule.nextStateId)) {
-        issues.push({
-          code: 'invalid_target_state',
-          severity: 'error',
-          stateId: state.id,
-          ruleId: rule.id,
-          message: `Una regla de "${stateLabel}" apunta a un estado destino que ya no existe.`,
-        });
-      }
-
-      if (!VALID_MOVES.has(rule.move)) {
-        issues.push({
-          code: 'invalid_move',
-          severity: 'error',
-          stateId: state.id,
-          ruleId: rule.id,
-          message: `Movimiento inválido en "${stateLabel}": usá I, D o P.`,
-        });
-      }
-
-      if (rule.write.mode === 'fixed' && !isValidTapeSymbol(rule.write.symbol)) {
-        issues.push({
-          code: 'invalid_symbol',
-          severity: 'error',
-          stateId: state.id,
-          ruleId: rule.id,
-          message: `El símbolo de escritura "${rule.write.symbol}" en "${stateLabel}" no es válido.`,
-        });
-      }
+      validateRuleCommon(rule, state.id, stateLabel, stateById, issues);
 
       for (const readSymbol of rule.readSymbols) {
         if (!isValidTapeSymbol(readSymbol)) {
@@ -211,9 +246,6 @@ export function compileTMProgram(program: TMBlockProgram): CompileResult<Compile
         const writeSymbol =
           rule.write.mode === 'keep' ? readSymbol : rule.write.symbol;
 
-        pushUniqueSymbol(gamma, readSymbol);
-        pushUniqueSymbol(gamma, writeSymbol);
-
         const key = makeTransitionKey(state.id, readSymbol);
         delta[key] = {
           transitionKey: key,
@@ -227,9 +259,58 @@ export function compileTMProgram(program: TMBlockProgram): CompileResult<Compile
         };
       }
     }
-  }
 
-  pushUniqueSymbol(gamma, BLANK_SYMBOL);
+    if (othersRules.length > 1) {
+      for (const duplicateOthers of othersRules.slice(1)) {
+        issues.push({
+          code: 'non_deterministic_rule',
+          severity: 'error',
+          stateId: state.id,
+          ruleId: duplicateOthers.id,
+          message: `En "${stateLabel}" pusiste más de una regla "todos los demás". Dejá una sola para mantener el determinismo.`,
+        });
+      }
+    }
+
+    if (othersRules.length >= 1) {
+      const othersRule = othersRules[0];
+      validateRuleCommon(othersRule, state.id, stateLabel, stateById, issues);
+
+      const uncoveredSymbols = gamma.filter(
+        (symbol) => !seenReadSymbolsInState.has(symbol),
+      );
+
+      if (uncoveredSymbols.length === 0) {
+        issues.push({
+          code: 'empty_others_rule',
+          severity: 'warning',
+          stateId: state.id,
+          ruleId: othersRule.id,
+          message: `En "${stateLabel}", la regla "todos los demás" no cubre ningún símbolo porque ya definiste todos los de Γ.`,
+        });
+      } else {
+        for (const readSymbol of uncoveredSymbols) {
+          seenReadSymbolsInState.add(readSymbol);
+          const writeSymbol =
+            othersRule.write.mode === 'keep'
+              ? readSymbol
+              : othersRule.write.symbol;
+
+          const key = makeTransitionKey(state.id, readSymbol);
+          delta[key] = {
+            transitionKey: key,
+            fromStateId: state.id,
+            readSymbol,
+            writeSymbol,
+            move: othersRule.move,
+            toStateId: othersRule.nextStateId,
+            label: formatTransitionLabel(readSymbol, writeSymbol, othersRule.move),
+            sourceRuleBlockId: othersRule.id,
+          };
+        }
+      }
+    }
+  }
 
   const hasErrors = issues.some((issue) => issue.severity === 'error');
   if (hasErrors) {

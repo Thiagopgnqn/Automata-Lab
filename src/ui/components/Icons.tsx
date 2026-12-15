@@ -101,3 +101,31 @@ export function IconChevronDown(props: IconProps) {
     </svg>
   );
 }
+
+export function IconPlus(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+
+export function IconTrash(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M8 6V4h8v2" />
+      <path d="M6 6l1 14h10l1-14" />
+    </svg>
+  );
+}
+
+export function IconUndo(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polyline points="9 14 4 9 9 4" />
+      <path d="M4 9h10a6 6 0 1 1 0 12h-3" />
+    </svg>
+  );
+}

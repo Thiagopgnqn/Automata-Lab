@@ -3,6 +3,7 @@ import type {
   TMSimulationSession,
   TMSnapshot,
 } from '../../engine/automata/tm/types';
+import type { ValidationIssue } from '../../engine/core/types';
 import type { PlaybackSpeed, WritePulse } from './useTMSimulation';
 
 const CABI_SPEAKS_STORAGE_KEY = 'automata-lab:cabi-speaks';
@@ -59,6 +60,26 @@ function describeMove(move: 'I' | 'D' | 'P'): string {
   }
 }
 
+function explainCompileError(issues: ValidationIssue[]): string {
+  const errors = issues.filter((issue) => issue.severity === 'error');
+  const first = errors[0];
+  if (!first) {
+    return 'Revisá los bloques para poder arrancar.';
+  }
+  switch (first.code) {
+    case 'missing_initial_state':
+      return 'Falta marcar un estado inicial q0 para poder arrancar.';
+    case 'multiple_initial_states':
+      return 'Hay más de un estado inicial; dejá marcado solo uno.';
+    case 'empty_states':
+      return 'Agregá al menos un bloque de estado para empezar.';
+    case 'non_deterministic_rule':
+      return first.message;
+    default:
+      return first.message;
+  }
+}
+
 export interface UseMascotMoodParams {
   session: TMSimulationSession | null;
   snapshot: TMSnapshot | null;
@@ -67,11 +88,13 @@ export interface UseMascotMoodParams {
   speed: PlaybackSpeed;
   lastWritePulse: WritePulse | null;
   cabiSpeaks: boolean;
+  isCompiled: boolean;
+  compileIssues: ValidationIssue[];
 }
 
 /**
  * Calcula la expresión y el globito de Cabi únicamente a partir del estado
- * actual de la simulación ya disponible en la UI.
+ * actual de la simulación y de la compilación de los bloques.
  */
 export function useMascotMood({
   session,
@@ -81,8 +104,17 @@ export function useMascotMood({
   speed,
   lastWritePulse,
   cabiSpeaks,
+  isCompiled,
+  compileIssues,
 }: UseMascotMoodParams): MascotPresentation {
   return useMemo(() => {
+    if (!isCompiled) {
+      return {
+        mood: 'rejected',
+        bubbleText: cabiSpeaks ? explainCompileError(compileIssues) : null,
+      };
+    }
+
     const status = session?.status ?? 'ready';
     const step = snapshot?.step ?? 0;
     const applied = snapshot?.lastAppliedTransition ?? null;
@@ -142,7 +174,9 @@ export function useMascotMood({
     return { mood, bubbleText };
   }, [
     cabiSpeaks,
+    compileIssues,
     currentStateName,
+    isCompiled,
     isPlaying,
     lastWritePulse,
     session?.status,

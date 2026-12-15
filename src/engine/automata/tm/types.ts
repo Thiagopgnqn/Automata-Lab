@@ -11,10 +11,11 @@ export type TMWriteAction =
   | { mode: 'fixed'; symbol: string }
   | { mode: 'keep' };
 
-/** Regla encastrada dentro de un bloque de estado (simple o agrupada). */
+/** Regla encastrada dentro de un bloque de estado (simple, agrupada o "todos los demás"). */
 export interface TMRuleBlock {
   id: string;
   readSymbols: string[];
+  readOthers?: boolean;
   write: TMWriteAction;
   move: HeadMove;
   nextStateId: string;

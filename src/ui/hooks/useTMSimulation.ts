@@ -7,7 +7,6 @@ import {
   playStepBack,
 } from '../../audio/soundEngine';
 import {
-  compileTMProgram,
   createTMSession,
   extendTMStepLimit,
   extractTrimmedTapeString,
@@ -18,11 +17,9 @@ import {
 } from '../../engine/automata/tm';
 import type {
   CompiledTM,
-  TMBlockProgram,
   TMSimulationSession,
   TMSnapshot,
 } from '../../engine/automata/tm/types';
-import type { ValidationIssue } from '../../engine/core/types';
 
 export type PlaybackSpeed = 0.5 | 1 | 2 | 4;
 
@@ -39,8 +36,6 @@ export interface WritePulse {
 }
 
 export interface UseTMSimulationResult {
-  compiled: CompiledTM | null;
-  issues: ValidationIssue[];
   session: TMSimulationSession | null;
   snapshot: TMSnapshot | null;
   currentStateName: string;
@@ -55,21 +50,17 @@ export interface UseTMSimulationResult {
   reset: (nextInput?: string) => void;
   extendLimit: () => void;
   lastWritePulse: WritePulse | null;
-  stateChangeCount: number;
 }
 
-/** Conecta la interfaz con el motor puro de Máquina de Turing y el audio sintetizado. */
+/** Conecta la interfaz con una MT compilada del editor y el audio sintetizado. */
 export function useTMSimulation(
-  program: TMBlockProgram,
+  compiled: CompiledTM | null,
   initialInput: string,
 ): UseTMSimulationResult {
-  const { compiled, issues } = useMemo(() => compileTMProgram(program), [program]);
-
   const [tapeInput, setTapeInput] = useState<string>(initialInput);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [lastWritePulse, setLastWritePulse] = useState<WritePulse | null>(null);
-  const [stateChangeCount, setStateChangeCount] = useState<number>(0);
 
   const [session, setSession] = useState<TMSimulationSession | null>(() =>
     compiled ? createTMSession(compiled, initialInput) : null,
@@ -77,7 +68,7 @@ export function useTMSimulation(
   const sessionRef = useRef<TMSimulationSession | null>(session);
   sessionRef.current = session;
 
-  // Reinicia sesión cuando cambia el programa compilado o la entrada por defecto al cambiar de ejercicio.
+  // Reinicia sesión cuando cambia el programa compilado (o pasa a null si hay error de compilación).
   const prevCompiledRef = useRef<CompiledTM | null>(compiled);
   useEffect(() => {
     if (prevCompiledRef.current !== compiled) {
@@ -94,10 +85,6 @@ export function useTMSimulation(
     (prev: TMSimulationSession, next: TMSimulationSession) => {
       const prevSnap = getCurrentSnapshot(prev);
       const nextSnap = getCurrentSnapshot(next);
-
-      if (nextSnap.stateId !== prevSnap.stateId) {
-        setStateChangeCount((count) => count + 1);
-      }
 
       const applied = nextSnap.lastAppliedTransition;
       if (applied && nextSnap.step > prevSnap.step) {
@@ -153,11 +140,6 @@ export function useTMSimulation(
     setSession(next);
 
     if (next !== prev) {
-      const prevSnap = getCurrentSnapshot(prev);
-      const nextSnap = getCurrentSnapshot(next);
-      if (nextSnap.stateId !== prevSnap.stateId) {
-        setStateChangeCount((count) => count + 1);
-      }
       setLastWritePulse(null);
       playStepBack();
     }
@@ -186,7 +168,6 @@ export function useTMSimulation(
       prev.status === 'halted_rejected' ||
       prev.status === 'paused_step_limit'
     ) {
-      // Si ya terminó, Play reinicia desde 0 y arranca automáticamente.
       const fresh = compiled ? createTMSession(compiled, tapeInput) : null;
       if (fresh) {
         sessionRef.current = fresh;
@@ -209,7 +190,6 @@ export function useTMSimulation(
     setSession(next);
   }, []);
 
-  // Bucle automático cuando Play está activo.
   useEffect(() => {
     if (!isPlaying) {
       return;
@@ -243,8 +223,6 @@ export function useTMSimulation(
   }, [snapshot]);
 
   return {
-    compiled,
-    issues,
     session,
     snapshot,
     currentStateName,
@@ -259,6 +237,5 @@ export function useTMSimulation(
     reset,
     extendLimit,
     lastWritePulse,
-    stateChangeCount,
   };
 }

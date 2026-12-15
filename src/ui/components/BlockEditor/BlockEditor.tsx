@@ -1,0 +1,446 @@
+import { useEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
+import type {
+  TMBlockProgram,
+  TMRuleBlock,
+} from '../../../engine/automata/tm/types';
+import { BLANK_SYMBOL } from '../../../engine/core/types';
+import type { HeadMove, ValidationIssue } from '../../../engine/core/types';
+import type { UndoNotice } from '../../hooks/useExerciseProgram';
+import type { StateColorScheme } from '../../stateColors';
+import { IconClose, IconPlus, IconTrash, IconUndo } from '../Icons';
+import { MonoText } from '../MonoText';
+import styles from './BlockEditor.module.css';
+import { SymbolPickerPopover } from './SymbolPickerPopover';
+
+const MOVES: HeadMove[] = ['I', 'D', 'P'];
+
+interface BlockEditorProps {
+  program: TMBlockProgram;
+  issues: ValidationIssue[];
+  stateColors: Record<string, StateColorScheme>;
+  activeStateId: string | null;
+  activeRuleBlockId: string | null;
+  undoNotice: UndoNotice | null;
+  onAddState: () => void;
+  onUpdateStateName: (stateId: string, name: string) => void;
+  onToggleInitial: (stateId: string) => void;
+  onToggleFinal: (stateId: string) => void;
+  onDeleteState: (stateId: string) => void;
+  onAddRule: (stateId: string) => void;
+  onUpdateRule: (
+    stateId: string,
+    ruleId: string,
+    updater: (rule: TMRuleBlock) => TMRuleBlock,
+  ) => void;
+  onDeleteRule: (stateId: string, ruleId: string) => void;
+  onResetEmpty: () => void;
+  onUndo: () => void;
+  onDismissUndo: () => void;
+}
+
+/**
+ * Editor de bloques estilo Scratch: un bloque por estado con color plano propio
+ * y reglas encastrables que se leen como oración.
+ */
+export function BlockEditor({
+  program,
+  issues,
+  stateColors,
+  activeStateId,
+  activeRuleBlockId,
+  undoNotice,
+  onAddState,
+  onUpdateStateName,
+  onToggleInitial,
+  onToggleFinal,
+  onDeleteState,
+  onAddRule,
+  onUpdateRule,
+  onDeleteRule,
+  onResetEmpty,
+  onUndo,
+  onDismissUndo,
+}: BlockEditorProps) {
+  const ruleRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Símbolos disponibles de Γ del ejercicio activo (Σ + ƀ; auxiliares llegan en Hito 3B).
+  const availableGamma = [
+    ...program.inputAlphabet.filter((s) => s !== BLANK_SYMBOL),
+    BLANK_SYMBOL,
+  ];
+  const stateNames = program.states.map((s) => s.name.trim()).filter(Boolean);
+  const stateIdsSet = new Set(program.states.map((s) => s.id));
+
+  // Scroll suave hacia la pieza de regla aplicada durante la simulación.
+  useEffect(() => {
+    if (!activeRuleBlockId) {
+      return;
+    }
+    const el = ruleRefs.current[activeRuleBlockId];
+    if (!el || typeof el.scrollIntoView !== 'function') {
+      return;
+    }
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
+  }, [activeRuleBlockId]);
+
+  const globalIssues = issues.filter((issue) => !issue.stateId);
+
+  return (
+    <section className={styles.editorWrap} aria-label="Editor de bloques">
+      <div className={styles.tabsBar} role="tablist" aria-label="Vistas del autómata">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          className={`${styles.tabBtn} ${styles.tabActive}`}
+        >
+          1. Bloques
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          disabled
+          className={`${styles.tabBtn} ${styles.tabDisabled}`}
+        >
+          <span>2. Grafo y MT formal</span>
+          <span className={styles.tabTag}>Hito 4</span>
+        </button>
+      </div>
+
+      <div className={styles.toolbar}>
+        <div className={styles.toolbarGroup}>
+          <button
+            type="button"
+            className={styles.primaryActionBtn}
+            onClick={onAddState}
+          >
+            <IconPlus width={17} height={17} />
+            <span>Nuevo estado</span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.secondaryActionBtn}
+            onClick={onResetEmpty}
+          >
+            Empezar de cero
+          </button>
+        </div>
+      </div>
+
+      {undoNotice && (
+        <div className={styles.undoBanner} role="status" aria-live="polite">
+          <MonoText text={undoNotice.message} extraNames={stateNames} />
+          <div className={styles.undoActions}>
+            <button type="button" className={styles.undoBtn} onClick={onUndo}>
+              <IconUndo width={15} height={15} />
+              <span>Deshacer</span>
+            </button>
+            <button
+              type="button"
+              className={styles.undoCloseBtn}
+              aria-label="Cerrar aviso"
+              onClick={onDismissUndo}
+            >
+              <IconClose width={15} height={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {globalIssues.length > 0 && (
+        <div className={styles.globalIssues} role="alert">
+          {globalIssues.map((issue, idx) => (
+            <div
+              key={`${issue.code}-${idx}`}
+              className={
+                issue.severity === 'error'
+                  ? styles.issueError
+                  : styles.issueWarning
+              }
+            >
+              <MonoText text={issue.message} extraNames={stateNames} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className={styles.statesList}>
+        {program.states.map((state) => {
+          const scheme = stateColors[state.id];
+          const isCurrentState = activeStateId === state.id;
+          const stateHeaderIssues = issues.filter(
+            (issue) => issue.stateId === state.id && !issue.ruleId,
+          );
+
+          return (
+            <article
+              key={state.id}
+              className={`${styles.stateBlock} ${
+                isCurrentState ? styles.stateBlockActive : ''
+              }`}
+              data-state-id={state.id}
+              data-state-active={isCurrentState ? 'true' : 'false'}
+              style={{ borderColor: scheme?.border ?? '#1F1E1C' }}
+            >
+              <header
+                className={styles.stateHeader}
+                style={{
+                  backgroundColor: scheme?.bg ?? '#D95D39',
+                  color: scheme?.fg ?? '#1F1E1C',
+                }}
+              >
+                <div className={styles.stateNameWrap}>
+                  <input
+                    type="text"
+                    className={styles.stateNameInput}
+                    value={state.name}
+                    aria-label={`Nombre del estado ${state.name || state.id}`}
+                    onChange={(event) =>
+                      onUpdateStateName(state.id, event.target.value)
+                    }
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </div>
+
+                <div className={styles.stateControls}>
+                  <button
+                    type="button"
+                    className={styles.flagBtn}
+                    aria-pressed={state.isInitial}
+                    onClick={() => onToggleInitial(state.id)}
+                  >
+                    Inicial
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.flagBtn}
+                    aria-pressed={state.isFinal}
+                    onClick={() => onToggleFinal(state.id)}
+                  >
+                    Final
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.deleteStateBtn}
+                    aria-label={`Borrar estado ${state.name || state.id}`}
+                    onClick={() => onDeleteState(state.id)}
+                    title="Borrar estado"
+                  >
+                    <IconTrash width={16} height={16} />
+                  </button>
+                </div>
+              </header>
+
+              <div
+                className={styles.stateBody}
+                style={
+                  {
+                    backgroundColor: scheme?.tint ?? '#FBF0EC',
+                    '--notch-bg': scheme?.tint ?? '#FBF0EC',
+                  } as CSSProperties
+                }
+              >
+                {stateHeaderIssues.map((issue, idx) => (
+                  <div
+                    key={`${issue.code}-${idx}`}
+                    className={
+                      issue.severity === 'error'
+                        ? styles.issueError
+                        : styles.issueWarning
+                    }
+                  >
+                    <MonoText text={issue.message} extraNames={stateNames} />
+                  </div>
+                ))}
+
+                {state.rules.length === 0 ? (
+                  <p className={styles.emptyRulesNote}>
+                    Todavía no hay reglas acá. Sumá una o dejalo vacío si es un estado final.
+                  </p>
+                ) : (
+                  state.rules.map((rule) => {
+                    const ruleIssues = issues.filter(
+                      (issue) =>
+                        issue.stateId === state.id && issue.ruleId === rule.id,
+                    );
+                    const hasRuleError = ruleIssues.some(
+                      (issue) => issue.severity === 'error',
+                    );
+                    const isActiveRule = activeRuleBlockId === rule.id;
+                    const writeSelectValue =
+                      rule.write.mode === 'keep'
+                        ? '__keep__'
+                        : rule.write.symbol;
+                    const hasValidTarget = stateIdsSet.has(rule.nextStateId);
+
+                    return (
+                      <div
+                        key={rule.id}
+                        ref={(el) => {
+                          ruleRefs.current[rule.id] = el;
+                        }}
+                        data-rule-id={rule.id}
+                        data-rule-active={isActiveRule ? 'true' : 'false'}
+                        className={`${styles.rulePiece} ${
+                          isActiveRule ? styles.rulePieceActive : ''
+                        } ${hasRuleError ? styles.rulePieceError : ''}`}
+                      >
+                        <div className={styles.ruleSentence}>
+                          <span>Si leo</span>
+                          <SymbolPickerPopover
+                            availableSymbols={availableGamma}
+                            selectedSymbols={rule.readSymbols}
+                            readOthers={Boolean(rule.readOthers)}
+                            onChange={(nextSymbols, nextReadOthers) =>
+                              onUpdateRule(state.id, rule.id, (curr) => ({
+                                ...curr,
+                                readSymbols: nextSymbols,
+                                readOthers: nextReadOthers,
+                              }))
+                            }
+                          />
+
+                          <span className={styles.arrow} aria-hidden="true">
+                            →
+                          </span>
+                          <span>escribo</span>
+                          <select
+                            className={styles.slotSelect}
+                            aria-label="Símbolo a escribir"
+                            value={writeSelectValue}
+                            onChange={(event) => {
+                              const val = event.target.value;
+                              onUpdateRule(state.id, rule.id, (curr) => ({
+                                ...curr,
+                                write:
+                                  val === '__keep__'
+                                    ? { mode: 'keep' }
+                                    : { mode: 'fixed', symbol: val },
+                              }));
+                            }}
+                          >
+                            <option value="__keep__">dejar igual</option>
+                            {availableGamma.map((sym) => (
+                              <option key={sym} value={sym}>
+                                {sym}
+                              </option>
+                            ))}
+                          </select>
+
+                          <span className={styles.arrow} aria-hidden="true">
+                            →
+                          </span>
+                          <span>muevo</span>
+                          <div
+                            className={styles.moveSegmented}
+                            role="group"
+                            aria-label="Movimiento del cabezal"
+                          >
+                            {MOVES.map((mv) => (
+                              <button
+                                key={mv}
+                                type="button"
+                                className={styles.moveBtn}
+                                aria-pressed={rule.move === mv}
+                                onClick={() =>
+                                  onUpdateRule(state.id, rule.id, (curr) => ({
+                                    ...curr,
+                                    move: mv,
+                                  }))
+                                }
+                              >
+                                {mv}
+                              </button>
+                            ))}
+                          </div>
+
+                          <span className={styles.arrow} aria-hidden="true">
+                            →
+                          </span>
+                          <span>voy a</span>
+                          <select
+                            className={styles.slotSelect}
+                            aria-label="Estado destino"
+                            value={hasValidTarget ? rule.nextStateId : '__missing__'}
+                            onChange={(event) => {
+                              const nextId = event.target.value;
+                              if (nextId === '__missing__') {
+                                return;
+                              }
+                              onUpdateRule(state.id, rule.id, (curr) => ({
+                                ...curr,
+                                nextStateId: nextId,
+                              }));
+                            }}
+                          >
+                            {!hasValidTarget && (
+                              <option value="__missing__">
+                                (estado borrado)
+                              </option>
+                            )}
+                            {program.states.map((target) => (
+                              <option key={target.id} value={target.id}>
+                                {target.name.trim() || target.id}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            className={styles.deleteRuleBtn}
+                            aria-label="Borrar regla"
+                            onClick={() => onDeleteRule(state.id, rule.id)}
+                            title="Borrar regla"
+                          >
+                            <IconTrash width={15} height={15} />
+                          </button>
+                        </div>
+
+                        {ruleIssues.map((issue, idx) => (
+                          <div
+                            key={`${issue.code}-${idx}`}
+                            className={
+                              issue.severity === 'error'
+                                ? styles.issueError
+                                : styles.issueWarning
+                            }
+                          >
+                            <MonoText
+                              text={issue.message}
+                              extraNames={stateNames}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })
+                )}
+
+                <button
+                  type="button"
+                  className={styles.addRuleBtn}
+                  onClick={() => onAddRule(state.id)}
+                >
+                  <IconPlus width={15} height={15} />
+                  <span>Agregar regla</span>
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

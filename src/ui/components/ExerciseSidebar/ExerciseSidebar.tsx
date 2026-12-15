@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { formatTapeWithBlanks } from '../../../engine/automata/tm/tape';
 import type { TMCatalogExercise, TMFreeLabPreset } from '../../../exercises';
 import { IconChevronDown } from '../Icons';
+import { MonoText } from '../MonoText';
 import styles from './ExerciseSidebar.module.css';
 
 interface ExerciseSidebarProps {
@@ -90,9 +91,13 @@ export function ExerciseSidebar({
           <section aria-label="Enunciado">
             <h2 className={styles.sectionHeading}>Qué tenés que lograr</h2>
             <p className={styles.statement}>
-              {selectedExercise
-                ? selectedExercise.statement
-                : freeLabPreset.description}
+              <MonoText
+                text={
+                  selectedExercise
+                    ? selectedExercise.statement
+                    : freeLabPreset.description
+                }
+              />
             </p>
           </section>
 
@@ -107,7 +112,7 @@ export function ExerciseSidebar({
 
           {selectedExercise?.hint && (
             <p className={styles.hintText}>
-              <strong>Pista:</strong> {selectedExercise.hint}
+              <strong>Pista:</strong> <MonoText text={selectedExercise.hint} />
             </p>
           )}
 
@@ -136,7 +141,7 @@ export function ExerciseSidebar({
                         }}
                       >
                         <span className={styles.caseLabel}>
-                          {testCase.label}
+                          <MonoText text={testCase.label} />
                         </span>
                         <span className={styles.caseIO}>
                           {formatTapeWithBlanks(testCase.input)}
