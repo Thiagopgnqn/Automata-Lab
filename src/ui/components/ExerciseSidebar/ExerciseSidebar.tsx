@@ -11,6 +11,7 @@ interface ExerciseSidebarProps {
   selectedId: string;
   sigma: string[];
   gamma: string[];
+  stateNames: string[];
   activeTapeInput: string;
   onSelectExercise: (id: string) => void;
   onLoadTestCase: (input: string) => void;
@@ -22,6 +23,7 @@ export function ExerciseSidebar({
   selectedId,
   sigma,
   gamma,
+  stateNames,
   activeTapeInput,
   onSelectExercise,
   onLoadTestCase,
@@ -97,6 +99,7 @@ export function ExerciseSidebar({
                     ? selectedExercise.statement
                     : freeLabPreset.description
                 }
+                extraNames={stateNames}
               />
             </p>
           </section>
@@ -112,7 +115,8 @@ export function ExerciseSidebar({
 
           {selectedExercise?.hint && (
             <p className={styles.hintText}>
-              <strong>Pista:</strong> <MonoText text={selectedExercise.hint} />
+              <strong>Pista:</strong>{' '}
+              <MonoText text={selectedExercise.hint} extraNames={stateNames} />
             </p>
           )}
 
@@ -141,7 +145,10 @@ export function ExerciseSidebar({
                         }}
                       >
                         <span className={styles.caseLabel}>
-                          <MonoText text={testCase.label} />
+                          <MonoText
+                            text={testCase.label}
+                            extraNames={stateNames}
+                          />
                         </span>
                         <span className={styles.caseIO}>
                           {formatTapeWithBlanks(testCase.input)}

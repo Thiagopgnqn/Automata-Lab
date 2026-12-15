@@ -148,6 +148,7 @@ export function App() {
           selectedId={selectedId}
           sigma={sigma}
           gamma={gamma}
+          stateNames={stateNames}
           activeTapeInput={simulation.tapeInput}
           onSelectExercise={handleSelectExercise}
           onLoadTestCase={handleLoadTestCase}

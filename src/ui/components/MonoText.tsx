@@ -21,15 +21,18 @@ export function MonoText({ text, extraNames = [], className }: MonoTextProps) {
     new Set(extraNames.map((n) => n.trim()).filter((n) => n.length >= 2)),
   ).sort((a, b) => b.length - a.length);
 
+  const wordBoundaryLeft = '(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_])';
+  const wordBoundaryRight = '(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_])';
+
   const extraPattern =
     cleanedExtras.length > 0
-      ? `${cleanedExtras.map(escapeRegExp).join('|')}|`
+      ? `${wordBoundaryLeft}(?:${cleanedExtras.map(escapeRegExp).join('|')})${wordBoundaryRight}|`
       : '';
 
-  // Detecta tokens de estado (q0, q_fin o nombres propios), símbolos de cinta, pares y notación formal
-  // sin capturar palabras comunes en español como "que" o "máquina".
+  // Detecta tokens de estado (q0, q_fin o nombres propios del programa con límite de palabra),
+  // símbolos de cinta, pares y notación formal sin capturar palabras comunes como "que" o "Máquina".
   const tokenRegex = new RegExp(
-    `(${extraPattern}MT\\s*=\\s*\\([^)]+\\)|δ\\([^)]+\\)|\\([^(),\\s]+,\\s*[^(),\\s]+\\)|[A-Z${BLANK_SYMBOL}];[A-Z${BLANK_SYMBOL}],[IDP]|"[^"]+"|(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_])q(?:[0-9]+[A-Za-z0-9_]*|_[A-Za-z0-9_]+)(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_])|\\{[^{}]+\\}|${BLANK_SYMBOL}|(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])[A-Z](?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]))`,
+    `(${extraPattern}MT\\s*=\\s*\\([^)]+\\)|δ\\([^)]+\\)|\\([^(),\\s]+,\\s*[^(),\\s]+\\)|[A-Z${BLANK_SYMBOL}];[A-Z${BLANK_SYMBOL}],[IDP]|"[^"]+"|${wordBoundaryLeft}q(?:[0-9]+[A-Za-z0-9_]*|_[A-Za-z0-9_]+)${wordBoundaryRight}|\\{[^{}]+\\}|${BLANK_SYMBOL}|(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ])[A-Z](?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]))`,
     'g',
   );
 
