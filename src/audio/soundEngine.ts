@@ -106,7 +106,7 @@ function playTone(options: {
   );
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(options.peakGain, now + 0.008);
+  gain.gain.linearRampToValueAtTime(options.peakGain, now + 0.007);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + options.durationSec);
 
   osc.connect(gain);
@@ -116,61 +116,77 @@ function playTone(options: {
   osc.stop(now + options.durationSec + 0.015);
 }
 
-/** Tick suave al mover el cabezal sin cambiar el símbolo de la celda. */
+/** Tick mecánico breve acompañando el rebote del cabezal. */
 export function playHeadMove(): void {
   playTone({
-    type: 'sine',
-    startFreq: 520,
-    endFreq: 360,
-    durationSec: 0.045,
-    peakGain: 0.07,
-  });
-}
-
-/** "Pop" sutil al escribir un símbolo nuevo en la celda. */
-export function playCellWrite(): void {
-  playTone({
     type: 'triangle',
-    startFreq: 620,
-    endFreq: 940,
-    durationSec: 0.06,
-    peakGain: 0.09,
-  });
-}
-
-/** Sonido distinto y suave al retroceder un paso en el historial. */
-export function playStepBack(): void {
-  playTone({
-    type: 'sine',
-    startFreq: 430,
-    endFreq: 270,
-    durationSec: 0.055,
+    startFreq: 560,
+    endFreq: 340,
+    durationSec: 0.038,
     peakGain: 0.065,
   });
 }
 
-/** Arpegio corto de éxito cuando la máquina termina aceptando. */
+/** Clic + pop de ficha girando al escribir un símbolo nuevo en la celda. */
+export function playCellWrite(): void {
+  playTone({
+    type: 'sine',
+    startFreq: 420,
+    endFreq: 260,
+    durationSec: 0.03,
+    peakGain: 0.055,
+  });
+  playTone({
+    type: 'triangle',
+    startFreq: 660,
+    endFreq: 980,
+    durationSec: 0.065,
+    peakGain: 0.085,
+    delaySec: 0.025,
+  });
+}
+
+/** Sonido suave descendente al retroceder un paso en el historial. */
+export function playStepBack(): void {
+  playTone({
+    type: 'sine',
+    startFreq: 440,
+    endFreq: 260,
+    durationSec: 0.05,
+    peakGain: 0.06,
+  });
+}
+
+/** Arpegio ascendente cálido sincronizado con la ola de victoria en la cinta. */
 export function playAccept(): void {
-  const notes = [523.25, 659.25, 783.99, 1046.5]; // Do5, Mi5, Sol5, Do6
+  const notes = [523.25, 659.25, 783.99, 1046.5];
   notes.forEach((freq, index) => {
     playTone({
       type: 'triangle',
       startFreq: freq,
       endFreq: freq,
-      durationSec: 0.14,
+      durationSec: 0.16,
       peakGain: 0.085,
-      delaySec: index * 0.065,
+      delaySec: index * 0.055,
     });
   });
 }
 
-/** Zumbido amable cuando la máquina rechaza o frena por límite de pasos. */
+/** Doble golpe grave suave acompañando la sacudida de rechazo o pausa. */
 export function playRejectOrLimit(): void {
   playTone({
     type: 'triangle',
-    startFreq: 195,
-    endFreq: 145,
-    durationSec: 0.19,
-    peakGain: 0.095,
+    startFreq: 210,
+    endFreq: 165,
+    durationSec: 0.09,
+    peakGain: 0.085,
+  });
+  playTone({
+    type: 'triangle',
+    startFreq: 175,
+    endFreq: 130,
+    durationSec: 0.13,
+    peakGain: 0.09,
+    delaySec: 0.085,
   });
 }

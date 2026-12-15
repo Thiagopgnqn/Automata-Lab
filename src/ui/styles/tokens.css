@@ -1,40 +1,40 @@
 :root {
-  /* Identidad visual principal */
+  /* Paleta base */
   --accent-tm: #d95d39;
-  --accent-tm-dark: #b54726;
-  --accent-tm-soft: #fde8e1;
-
-  /* Superficies cálidas y panel lateral oscuro */
+  --accent-tm-text: #c04824;
   --bg-sand: #f4ede1;
-  --bg-sand-deep: #e8decb;
-  --bg-card: #fffdf8;
+  --bg-sand-deep: #e6dac6;
   --bg-sidebar: #1f1e1c;
-  --bg-sidebar-elevated: #2c2a27;
-  --bg-sidebar-hover: #383531;
+  --bg-sidebar-elevated: #2b2926;
+  --bg-sidebar-hover: #36332f;
+
+  /* Casilleros de la cinta */
+  --tile-bg: #1f1e1c;
+  --tile-fg: #f6f1e7;
+  --tile-blank-bg: #2e2c28;
+  --tile-blank-fg: #a8a093;
+  --tile-head-bg: #d95d39;
+  --tile-head-fg: #ffffff;
+
+  /* Franjas de color plano por autómata */
+  --band-tm: #d95d39;
+  --band-afd: #c9971c;
+  --band-ap: #1e7a74;
+  --band-ala: #2b5b8a;
 
   /* Tintas y contrastes WCAG AA */
   --text-ink: #1f1e1c;
-  --text-muted: #575046;
+  --text-muted: #554e45;
   --text-bone: #f6f1e7;
-  --text-bone-muted: #c8bfb0;
+  --text-bone-muted: #c2b9aa;
 
-  /* Bordes */
-  --border-card: #dfd5c4;
-  --border-strong: #c2b59f;
-  --border-sidebar: #3a3732;
-
-  /* Estados semánticos */
-  --status-success-fg: #14643f;
-  --status-success-bg: #e5f5ec;
-  --status-success-border: #8ec9ab;
-
-  --status-error-fg: #a12620;
-  --status-error-bg: #fdeceb;
-  --status-error-border: #e6a29e;
-
-  --status-warn-fg: #874700;
-  --status-warn-bg: #fff3dd;
-  --status-warn-border: #e8be74;
+  /* Estados semánticos planos */
+  --status-success-fg: #125c39;
+  --status-success-bg: #dff2e8;
+  --status-error-fg: #991f1a;
+  --status-error-bg: #fbe5e3;
+  --status-warn-fg: #7d4100;
+  --status-warn-bg: #fcefd6;
 
   /* Tipografías locales (@fontsource) */
   --font-display: 'Barlow Condensed', sans-serif;
@@ -42,13 +42,10 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   /* Foco visible de alto contraste */
-  --focus-ring-light: 3px solid #d95d39;
+  --focus-ring-light: 3px solid #1f1e1c;
   --focus-ring-dark: 3px solid #ffba9f;
 
-  /* Escala de radios y sombras */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --shadow-card: 0 10px 26px -14px rgba(31, 30, 28, 0.22),
-    0 2px 6px rgba(31, 30, 28, 0.06);
+  /* Geometría casi recta */
+  --radius-tile: 5px;
+  --radius-ctrl: 5px;
 }

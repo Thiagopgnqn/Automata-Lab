@@ -88,7 +88,6 @@ export function App() {
             isPlaying={simulation.isPlaying}
             speed={simulation.speed}
             lastWritePulse={simulation.lastWritePulse}
-            stateChangeCount={simulation.stateChangeCount}
             onSpeedChange={simulation.setSpeed}
             onStepForward={simulation.stepForward}
             onStepBackward={simulation.stepBackward}
@@ -97,23 +96,10 @@ export function App() {
             onExtendLimit={simulation.extendLimit}
           />
 
-          <section
-            className={styles.roadmapCard}
-            aria-label="Estado del laboratorio"
-          >
-            <h2 className={styles.roadmapTitle}>
-              MT provisoria cargada en la cinta
-            </h2>
-            <p className={styles.roadmapText}>
-              Probá paso a paso, rebobiná o cargá cualquiera de los casos del
-              panel. En el próximo hito vas a poder armar y editar tus propios
-              bloques de estados estilo Scratch.
-            </p>
-            <p className={styles.legendRow}>
-              Movimientos válidos: I (izquierda) · D (derecha) · P (parar) ·
-              Blanco: {BLANK_SYMBOL}
-            </p>
-          </section>
+          <p className={styles.footnote}>
+            MT de muestra cargada · en el Hito 3 armás tus propios bloques ·
+            movimientos I / D / P · blanco {BLANK_SYMBOL}
+          </p>
         </main>
       </div>
     </div>

@@ -1,0 +1,103 @@
+import type { SVGProps } from 'react';
+
+type IconProps = SVGProps<SVGSVGElement>;
+
+const BASE_PROPS: IconProps = {
+  width: 20,
+  height: 20,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2.2,
+  strokeLinecap: 'square',
+  strokeLinejoin: 'miter',
+  'aria-hidden': true,
+};
+
+export function IconVolumeOn(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M19 5.5a9.5 9.5 0 0 1 0 13" />
+    </svg>
+  );
+}
+
+export function IconVolumeOff(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <line x1="22" y1="9" x2="16" y2="15" />
+      <line x1="16" y1="9" x2="22" y2="15" />
+    </svg>
+  );
+}
+
+export function IconHelp(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  );
+}
+
+export function IconClose(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
+
+export function IconReset(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <line x1="5" y1="5" x2="5" y2="19" />
+      <polyline points="19 6 10 12 19 18 19 6" />
+    </svg>
+  );
+}
+
+export function IconStepBack(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polyline points="15 18 9 12 15 6" />
+    </svg>
+  );
+}
+
+export function IconPlay(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polygon points="7 4 20 12 7 20 7 4" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function IconPause(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <rect x="6" y="4" width="4" height="16" fill="currentColor" />
+      <rect x="14" y="4" width="4" height="16" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function IconStepForward(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  );
+}
+
+export function IconChevronDown(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
+}

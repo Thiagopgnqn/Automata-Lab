@@ -1,3 +1,11 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { BLANK_SYMBOL } from '../../../engine/core/types';
+import {
+  IconClose,
+  IconHelp,
+  IconVolumeOff,
+  IconVolumeOn,
+} from '../Icons';
 import styles from './TopBanner.module.css';
 
 interface TopBannerProps {
@@ -6,51 +14,128 @@ interface TopBannerProps {
 }
 
 export function TopBanner({ muted, onToggleMute }: TopBannerProps) {
+  const [helpOpen, setHelpOpen] = useState(false);
+  const popoverId = useId();
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+  const helpButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!helpOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setHelpOpen(false);
+        helpButtonRef.current?.focus();
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        actionsRef.current &&
+        event.target instanceof Node &&
+        !actionsRef.current.contains(event.target)
+      ) {
+        setHelpOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [helpOpen]);
+
   return (
     <header className={styles.header}>
-      <div className={styles.stripe}>
-        <span>MÁQUINA DE TURING DETERMINISTA</span>
-        <span className={styles.stripeTag}>MT = (Q, Σ, Γ, δ, q0, F, ƀ)</span>
-      </div>
+      <div className={styles.topStripe} aria-hidden="true" />
 
       <div className={styles.bar}>
         <div className={styles.brand}>
-          <h1 className={styles.title}>Automata Lab</h1>
-          <span className={styles.subtitle}>
-            Sintaxis y Semántica de los Lenguajes
+          <span className={styles.logoTile} aria-hidden="true">
+            {BLANK_SYMBOL}
           </span>
+          <h1 className={styles.title}>AUTOMATA LAB</h1>
         </div>
 
-        <div className={styles.actions}>
-          <div
-            className={styles.shortcutsHint}
-            aria-label="Atajos de teclado disponibles"
+        <div className={styles.actions} ref={actionsRef}>
+          <button
+            ref={helpButtonRef}
+            type="button"
+            className={styles.iconBtn}
+            aria-label="Atajos de teclado"
+            aria-expanded={helpOpen}
+            aria-controls={popoverId}
+            onClick={() => setHelpOpen((open) => !open)}
+            title="Atajos de teclado"
           >
-            <span>
-              <kbd className={styles.kbd}>Espacio</kbd> Play
-            </span>
-            <span>
-              <kbd className={styles.kbd}>←</kbd>
-              <kbd className={styles.kbd}>→</kbd> Paso
-            </span>
-            <span>
-              <kbd className={styles.kbd}>R</kbd> Reset
-            </span>
-            <span>
-              <kbd className={styles.kbd}>M</kbd> Audio
-            </span>
-          </div>
+            <IconHelp />
+          </button>
 
           <button
             type="button"
-            className={styles.muteButton}
+            className={styles.muteBtn}
             aria-pressed={muted}
+            aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
             onClick={onToggleMute}
-            title="Silenciar o activar efectos de sonido (atajo: M)"
+            title="Silenciar o activar audio (M)"
           >
-            <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
-            <span>{muted ? 'Silenciado' : 'Sonido'}</span>
+            {muted ? <IconVolumeOff /> : <IconVolumeOn />}
+            <span className={styles.muteLabel}>
+              {muted ? 'Silenciado' : 'Sonido'}
+            </span>
           </button>
+
+          {helpOpen && (
+            <div
+              id={popoverId}
+              className={styles.popover}
+              role="dialog"
+              aria-label="Atajos de teclado"
+            >
+              <div className={styles.popoverHead}>
+                <h2 className={styles.popoverTitle}>Atajos</h2>
+                <button
+                  type="button"
+                  className={styles.popoverClose}
+                  aria-label="Cerrar atajos"
+                  onClick={() => {
+                    setHelpOpen(false);
+                    helpButtonRef.current?.focus();
+                  }}
+                >
+                  <IconClose width={16} height={16} />
+                </button>
+              </div>
+
+              <ul className={styles.shortcutList}>
+                <li className={styles.shortcutRow}>
+                  <span>Play / Pausar</span>
+                  <kbd className={styles.kbd}>Espacio</kbd>
+                </li>
+                <li className={styles.shortcutRow}>
+                  <span>Paso siguiente</span>
+                  <kbd className={styles.kbd}>→</kbd>
+                </li>
+                <li className={styles.shortcutRow}>
+                  <span>Paso anterior</span>
+                  <kbd className={styles.kbd}>←</kbd>
+                </li>
+                <li className={styles.shortcutRow}>
+                  <span>Reiniciar cinta</span>
+                  <kbd className={styles.kbd}>R</kbd>
+                </li>
+                <li className={styles.shortcutRow}>
+                  <span>Silenciar audio</span>
+                  <kbd className={styles.kbd}>M</kbd>
+                </li>
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </header>

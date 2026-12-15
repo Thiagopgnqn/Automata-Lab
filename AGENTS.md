@@ -30,12 +30,14 @@ Sos el asistente de desarrollo de **Automata Lab**. Seguí estas reglas en cada 
   - `P` (parar)
 
 ## 5. Estética, animaciones y audio
-- **Identidad visual** (inspirada en webs de juegos de palabras):
-  - Fondo principal cálido **color arena**.
-  - **Panel lateral oscuro** para controles, definición formal o navegación.
-  - **Tipografía display condensada y gruesa** para encabezados y elementos destacados.
-  - **Franja de color distintiva** por cada tipo de autómata para identificar de un vistazo con cuál estás trabajando.
-- **Animaciones**: usá animaciones suaves y expresivas en transiciones de estado, cabezal y cinta, pero **respetá siempre `prefers-reduced-motion`** desactivando o simplificando movimientos cuando el sistema lo pida.
+- **Regla de diseño**: evitar el look genérico de interfaz autogenerada — **nada de píldoras ni etiquetas en mayúscula por defecto, pocas tarjetas, color plano con intención**.
+- **Identidad visual** (inspirada en *críptico.es* y juegos de palabras):
+  - **Superficies y geometría**: fondo principal cálido **color arena** (`#F4EDE1`), **panel lateral carbón** (`#1F1E1C`) con texto **hueso** (`#F6F1E7`), bloques de color plano y esquinas casi rectas (**4 a 6 px** de radio), agrupando por espacio y bloques de color en lugar de rodear todo con tarjetas y bordes.
+  - **Tipografía**: `Barlow Condensed` peso 800 muy grande para marca, casilleros y elementos clave; `DM Sans` para lectura y controles; `JetBrains Mono` para notación formal y líneas de estado compactas (sin subtítulos ni etiquetas decorativas).
+  - **Cinta protagonista**: casilleros cuadrados oscuros (carbón) con letra hueso (`72–96 px` en escritorio, `56 px` en móvil), casillero bajo el cabezal en **terracota** (`#D95D39`) y blancos `ƀ` atenuados.
+  - **Franjas de color plano por autómata**: Máquina de Turing (`#D95D39` terracota), AFD (`#C9971C` mostaza), Autómata de Pila (`#1E7A74` verde azulado), ALA (`#2B5B8A` azul).
+  - **Íconos y controles**: usar exclusivamente **íconos SVG de trazo uniforme** (prohibido usar emojis en controles), control segmentado para opciones cortas como velocidad, atajos en popover `?` y barra de transporte fija abajo en móvil pensada para el pulgar.
+- **Animaciones con carácter**: flip de ficha al escribir en una celda, rebote del cabezal al moverse, ola de rebote sobre la cinta al aceptar y sacudida horizontal al rechazar — **respetando siempre `prefers-reduced-motion`** para desactivar o simplificar movimientos.
 - **Sonido**:
   - Todos los efectos de sonido se sintetizan en tiempo real con **Web Audio API** (prohibido usar archivos de audio externos como `.mp3`, `.wav` u `.ogg`).
   - Incluí siempre un **botón visible en la interfaz para silenciar/activar el sonido** (*mute*).

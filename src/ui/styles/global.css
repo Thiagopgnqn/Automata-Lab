@@ -15,7 +15,7 @@ body {
   background-color: var(--bg-sand);
   color: var(--text-ink);
   font-family: var(--font-sans);
-  line-height: 1.5;
+  line-height: 1.48;
   overflow-x: clip;
 }
 
@@ -40,13 +40,13 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Foco visible claro para navegación 100 % por teclado */
+/* Foco visible claro para operación 100 % con teclado */
 :focus-visible {
   outline: var(--focus-ring-light);
   outline-offset: 2px;
 }
 
-/* Respeto estricto a prefers-reduced-motion */
+/* Anulación completa de animaciones cuando el sistema pide reducir movimiento */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
