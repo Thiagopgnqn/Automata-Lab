@@ -20,6 +20,7 @@ import {
 import styles from './App.module.css';
 import { BlockEditor } from './components/BlockEditor/BlockEditor';
 import { ExerciseSidebar } from './components/ExerciseSidebar/ExerciseSidebar';
+import { FormalAndGraph } from './components/FormalAndGraph/FormalAndGraph';
 import { MascotSheet } from './components/Mascot/MascotSheet';
 import { TapeStage } from './components/TapeStage/TapeStage';
 import { TopBanner } from './components/TopBanner/TopBanner';
@@ -33,6 +34,8 @@ import {
 import { useTMSimulation } from './hooks/useTMSimulation';
 import { buildStateColorMap } from './stateColors';
 
+type WorkspaceTab = 'blocks' | 'graph';
+
 function getSigmaForExercise(exerciseId: string): string[] {
   if (exerciseId === TM_FREE_LAB_PRESET.id) {
     return TM_FREE_LAB_PRESET.createInitialProgram().inputAlphabet;
@@ -42,6 +45,7 @@ function getSigmaForExercise(exerciseId: string): string[] {
 
 export function App() {
   const [selectedId, setSelectedId] = useState<string>(tmReplaceBaDeExercise.id);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('blocks');
   const [muted, setMuted] = useState<boolean>(() => getMuted());
   const [cabiSpeaks, setCabiSpeaksState] = useState<boolean>(() =>
     getCabiSpeaks(),
@@ -89,7 +93,6 @@ export function App() {
     tmReplaceBaDeExercise.defaultTapeInput,
   );
 
-  // Al cambiar de ejercicio o recompilar el programa, limpiamos resultados previos de evaluación.
   useEffect(() => {
     setSuiteResult(null);
     setEvaluationFeedback(null);
@@ -208,8 +211,8 @@ export function App() {
     );
 
   const activeStateId = simulation.snapshot?.stateId ?? null;
-  const activeRuleBlockId =
-    simulation.snapshot?.lastAppliedTransition?.sourceRuleBlockId ?? null;
+  const activeTransition = simulation.snapshot?.lastAppliedTransition ?? null;
+  const activeRuleBlockId = activeTransition?.sourceRuleBlockId ?? null;
   const currentStateColor = activeStateId
     ? stateColors[activeStateId]
     : stateColors[editor.program.states[0]?.id ?? ''];
@@ -248,6 +251,7 @@ export function App() {
           onAddInputSymbol={editor.addInputSymbol}
           onRemoveInputSymbol={editor.removeInputSymbol}
           onUndo={editor.undo}
+          onOpenGraphTab={() => setActiveTab('graph')}
         />
 
         <main className={styles.mainColumn}>
@@ -274,25 +278,86 @@ export function App() {
             onExtendLimit={simulation.extendLimit}
           />
 
-          <BlockEditor
-            program={editor.program}
-            issues={editor.issues}
-            stateColors={stateColors}
-            activeStateId={activeStateId}
-            activeRuleBlockId={activeRuleBlockId}
-            undoNotice={editor.undoNotice}
-            onAddState={editor.addState}
-            onUpdateStateName={editor.updateStateName}
-            onToggleInitial={editor.toggleInitialState}
-            onToggleFinal={editor.toggleFinalState}
-            onDeleteState={editor.deleteState}
-            onAddRule={editor.addRule}
-            onUpdateRule={editor.updateRule}
-            onDeleteRule={editor.deleteRule}
-            onResetEmpty={editor.resetProgramToEmpty}
-            onUndo={editor.undo}
-            onDismissUndo={editor.dismissUndo}
-          />
+          <div
+            className={styles.tabsBar}
+            role="tablist"
+            aria-label="Vistas del autómata"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'blocks'}
+              className={`${styles.tabBtn} ${
+                activeTab === 'blocks' ? styles.tabActive : ''
+              }`}
+              onClick={() => setActiveTab('blocks')}
+            >
+              1. Bloques
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'graph'}
+              className={`${styles.tabBtn} ${
+                activeTab === 'graph' ? styles.tabActive : ''
+              }`}
+              onClick={() => setActiveTab('graph')}
+            >
+              2. Grafo y MT formal
+            </button>
+          </div>
+
+          {activeTab === 'blocks' ? (
+            <BlockEditor
+              program={editor.program}
+              issues={editor.issues}
+              stateColors={stateColors}
+              activeStateId={activeStateId}
+              activeRuleBlockId={activeRuleBlockId}
+              undoNotice={editor.undoNotice}
+              canUndo={editor.canUndo}
+              canRedo={editor.canRedo}
+              onAddState={editor.addState}
+              onUpdateStateName={editor.updateStateName}
+              onToggleInitial={editor.toggleInitialState}
+              onToggleFinal={editor.toggleFinalState}
+              onDeleteState={editor.deleteState}
+              onAddRule={editor.addRule}
+              onUpdateRule={editor.updateRule}
+              onDeleteRule={editor.deleteRule}
+              onResetEmpty={editor.resetProgramToEmpty}
+              onUndo={editor.undo}
+              onRedo={editor.redo}
+              onDismissUndo={editor.dismissUndo}
+            />
+          ) : (
+            <FormalAndGraph
+              program={editor.program}
+              compiled={editor.compiled}
+              issues={editor.issues}
+              nodePositions={editor.nodePositions}
+              stateColors={stateColors}
+              activeStateId={activeStateId}
+              activeTransition={activeTransition}
+              undoNotice={editor.undoNotice}
+              canUndo={editor.canUndo}
+              canRedo={editor.canRedo}
+              onAddStateAtPosition={editor.addStateAtPosition}
+              onUpdateStateName={editor.updateStateName}
+              onToggleInitial={editor.toggleInitialState}
+              onToggleFinal={editor.toggleFinalState}
+              onDeleteState={editor.deleteState}
+              onAddCustomRule={editor.addCustomRule}
+              onUpdateRule={editor.updateRule}
+              onDeleteRule={editor.deleteRule}
+              onDeleteEdgeRules={editor.deleteEdgeRules}
+              onSetNodePosition={editor.setNodePosition}
+              onClearNodePositions={editor.clearNodePositions}
+              onUndo={editor.undo}
+              onRedo={editor.redo}
+              onDismissUndo={editor.dismissUndo}
+            />
+          )}
         </main>
       </div>
     </div>

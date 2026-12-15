@@ -21,7 +21,39 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.35rem;
+}
+
+.tabsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.45rem;
+  border-bottom: 2px solid var(--text-ink);
+  padding-bottom: 0.55rem;
+}
+
+.tabBtn {
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-ctrl);
+  border: 2px solid var(--text-ink);
+  background-color: transparent;
+  color: var(--text-ink);
+  font-weight: 700;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tabBtn:hover:not(.tabActive) {
+  background-color: var(--bg-sand-deep);
+}
+
+.tabActive {
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
 }
 
 @media (min-width: 768px) {

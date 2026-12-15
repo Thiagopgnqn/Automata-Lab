@@ -8,7 +8,7 @@ import { BLANK_SYMBOL } from '../../../engine/core/types';
 import type { HeadMove, ValidationIssue } from '../../../engine/core/types';
 import type { UndoNotice } from '../../hooks/useExerciseProgram';
 import type { StateColorScheme } from '../../stateColors';
-import { IconClose, IconPlus, IconTrash, IconUndo } from '../Icons';
+import { IconClose, IconPlus, IconRedo, IconTrash, IconUndo } from '../Icons';
 import { MonoText } from '../MonoText';
 import styles from './BlockEditor.module.css';
 import { SymbolPickerPopover } from './SymbolPickerPopover';
@@ -22,6 +22,8 @@ interface BlockEditorProps {
   activeStateId: string | null;
   activeRuleBlockId: string | null;
   undoNotice: UndoNotice | null;
+  canUndo: boolean;
+  canRedo: boolean;
   onAddState: () => void;
   onUpdateStateName: (stateId: string, name: string) => void;
   onToggleInitial: (stateId: string) => void;
@@ -36,6 +38,7 @@ interface BlockEditorProps {
   onDeleteRule: (stateId: string, ruleId: string) => void;
   onResetEmpty: () => void;
   onUndo: () => void;
+  onRedo: () => void;
   onDismissUndo: () => void;
 }
 
@@ -50,6 +53,8 @@ export function BlockEditor({
   activeStateId,
   activeRuleBlockId,
   undoNotice,
+  canUndo,
+  canRedo,
   onAddState,
   onUpdateStateName,
   onToggleInitial,
@@ -60,6 +65,7 @@ export function BlockEditor({
   onDeleteRule,
   onResetEmpty,
   onUndo,
+  onRedo,
   onDismissUndo,
 }: BlockEditorProps) {
   const ruleRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -97,27 +103,6 @@ export function BlockEditor({
 
   return (
     <section className={styles.editorWrap} aria-label="Editor de bloques">
-      <div className={styles.tabsBar} role="tablist" aria-label="Vistas del autómata">
-        <button
-          type="button"
-          role="tab"
-          aria-selected="true"
-          className={`${styles.tabBtn} ${styles.tabActive}`}
-        >
-          1. Bloques
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          disabled
-          className={`${styles.tabBtn} ${styles.tabDisabled}`}
-        >
-          <span>2. Grafo y MT formal</span>
-          <span className={styles.tabTag}>Hito 4</span>
-        </button>
-      </div>
-
       <div className={styles.toolbar}>
         <div className={styles.toolbarGroup}>
           <button
@@ -135,6 +120,29 @@ export function BlockEditor({
             onClick={onResetEmpty}
           >
             Empezar de cero
+          </button>
+        </div>
+
+        <div className={styles.toolbarGroup}>
+          <button
+            type="button"
+            className={styles.secondaryActionBtn}
+            disabled={!canUndo}
+            onClick={onUndo}
+            aria-label="Deshacer"
+            title="Deshacer"
+          >
+            <IconUndo width={16} height={16} />
+          </button>
+          <button
+            type="button"
+            className={styles.secondaryActionBtn}
+            disabled={!canRedo}
+            onClick={onRedo}
+            aria-label="Rehacer"
+            title="Rehacer"
+          >
+            <IconRedo width={16} height={16} />
           </button>
         </div>
       </div>

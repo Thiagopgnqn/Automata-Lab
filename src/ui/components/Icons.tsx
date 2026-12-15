@@ -155,3 +155,102 @@ export function IconCircle(props: IconProps) {
     </svg>
   );
 }
+
+export function IconRedo(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polyline points="15 14 20 9 15 4" />
+      <path d="M20 9H10a6 6 0 1 0 0 12h3" />
+    </svg>
+  );
+}
+
+export function IconMove(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polygon points="4 4 11 20 13.5 13.5 20 11 4 4" />
+    </svg>
+  );
+}
+
+export function IconNodeAdd(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <circle cx="10" cy="12" r="6" />
+      <line x1="19" y1="5" x2="19" y2="11" />
+      <line x1="16" y1="8" x2="22" y2="8" />
+    </svg>
+  );
+}
+
+export function IconEdgeAdd(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <line x1="4" y1="18" x2="18" y2="6" />
+      <polyline points="12 6 18 6 18 12" />
+    </svg>
+  );
+}
+
+export function IconFit(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <polyline points="4 9 4 4 9 4" />
+      <polyline points="20 9 20 4 15 4" />
+      <polyline points="4 15 4 20 9 20" />
+      <polyline points="20 15 20 20 15 20" />
+    </svg>
+  );
+}
+
+export function IconLayout(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <rect x="3" y="4" width="6" height="6" />
+      <rect x="15" y="4" width="6" height="6" />
+      <rect x="9" y="14" width="6" height="6" />
+      <line x1="6" y1="10" x2="10" y2="14" />
+      <line x1="18" y1="10" x2="14" y2="14" />
+    </svg>
+  );
+}
+
+export function IconCopy(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <rect x="9" y="9" width="11" height="11" />
+      <path d="M5 15H4V4h11v1" />
+    </svg>
+  );
+}
+
+export function IconDownload(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <path d="M12 4v11" />
+      <polyline points="7 11 12 16 17 11" />
+      <line x1="4" y1="20" x2="20" y2="20" />
+    </svg>
+  );
+}
+
+export function IconZoomIn(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <line x1="21" y1="21" x2="16.2" y2="16.2" />
+      <line x1="11" y1="8" x2="11" y2="14" />
+      <line x1="8" y1="11" x2="14" y2="11" />
+    </svg>
+  );
+}
+
+export function IconZoomOut(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <line x1="21" y1="21" x2="16.2" y2="16.2" />
+      <line x1="8" y1="11" x2="14" y2="11" />
+    </svg>
+  );
+}

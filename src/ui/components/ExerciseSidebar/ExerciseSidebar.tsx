@@ -41,6 +41,7 @@ interface ExerciseSidebarProps {
   onAddInputSymbol: (raw: string) => string | null;
   onRemoveInputSymbol: (symbol: string) => void;
   onUndo: () => void;
+  onOpenGraphTab: () => void;
 }
 
 function findFirstDiffIndex(actual: string, expected: string): number {
@@ -180,6 +181,7 @@ export function ExerciseSidebar({
   onAddInputSymbol,
   onRemoveInputSymbol,
   onUndo,
+  onOpenGraphTab,
 }: ExerciseSidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [auxDraft, setAuxDraft] = useState('');
@@ -481,7 +483,19 @@ export function ExerciseSidebar({
                       aprobados
                     </span>
                     {suiteResult.allPassed && (
-                      <span>Pasaron los {suiteResult.totalCount} casos</span>
+                      <>
+                        <span>Pasaron los {suiteResult.totalCount} casos</span>
+                        <button
+                          type="button"
+                          className={styles.viewGraphBtn}
+                          onClick={() => {
+                            onOpenGraphTab();
+                            setMobileOpen(false);
+                          }}
+                        >
+                          Mirá el grafo de tu máquina
+                        </button>
+                      </>
                     )}
                   </div>
                 )}

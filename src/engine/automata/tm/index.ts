@@ -24,6 +24,7 @@ export * from './compiler';
 export * from './simulator';
 export * from './formal';
 export * from './graph';
+export * from './programOps';
 
 /** Módulo oficial de Máquina de Turing determinista registrado en el motor central. */
 export const tmEngineModule: AutomatonEngineModule<

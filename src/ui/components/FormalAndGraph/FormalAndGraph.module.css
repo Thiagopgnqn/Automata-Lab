@@ -1,0 +1,703 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
+  border-radius: var(--radius-ctrl);
+  padding: 0.5rem;
+}
+
+.toolbar :focus-visible {
+  outline: var(--focus-ring-dark);
+  outline-offset: 2px;
+}
+
+.toolGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.toolBtn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 4px;
+  border: 0;
+  background-color: var(--bg-sidebar-elevated);
+  color: var(--text-bone);
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.toolBtn:hover:not(:disabled) {
+  background-color: var(--bg-sidebar-hover);
+}
+
+.toolBtn:disabled {
+  opacity: 0.42;
+}
+
+.toolBtn[aria-pressed='true'] {
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+}
+
+.toolLabel {
+  display: none;
+}
+
+.undoBanner {
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
+  border-radius: var(--radius-ctrl);
+  padding: 0.6rem 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.undoBanner :focus-visible {
+  outline: var(--focus-ring-dark);
+  outline-offset: 2px;
+}
+
+.undoActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.undoBtn {
+  min-height: 36px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 4px;
+  border: 0;
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+  font-weight: 700;
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.undoCloseBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  border: 0;
+  background-color: var(--bg-sidebar-elevated);
+  color: var(--text-bone);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modeHint {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.canvasShell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.canvasFrame {
+  position: relative;
+  width: 100%;
+  height: 430px;
+  background-color: #fffdf8;
+  border: 2px solid var(--text-ink);
+  border-radius: var(--radius-ctrl);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.svgCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+}
+
+.svgGrab {
+  cursor: grab;
+}
+
+.svgGrabbing {
+  cursor: grabbing;
+}
+
+.svgCrosshair {
+  cursor: crosshair;
+}
+
+.zoomOverlay {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: inline-flex;
+  gap: 0.3rem;
+  z-index: 5;
+}
+
+.zoomBtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  border: 2px solid var(--text-ink);
+  background-color: #fffdf8;
+  color: var(--text-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoomBtn:hover {
+  background-color: var(--bg-sand);
+}
+
+/* Elementos SVG interactivos */
+.graphNode {
+  cursor: pointer;
+}
+
+.graphNode:focus-visible circle:first-of-type {
+  stroke: #1f1e1c;
+  stroke-width: 5px;
+}
+
+.graphNodeDragging {
+  cursor: grabbing;
+}
+
+.graphNodeActive {
+  filter: drop-shadow(0 0 8px rgba(217, 93, 57, 0.72));
+}
+
+.nodeLabel {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.edgeGroup {
+  cursor: pointer;
+}
+
+.edgeGroup:focus-visible .edgePath {
+  stroke-width: 4px;
+}
+
+.edgePath {
+  fill: none;
+  stroke: #1f1e1c;
+  stroke-width: 2.2px;
+  transition: stroke 140ms ease, stroke-width 140ms ease;
+}
+
+.edgePathActive {
+  stroke: var(--accent-tm);
+  stroke-width: 4px;
+}
+
+.edgePathError {
+  stroke: #b8332a;
+  stroke-width: 3.2px;
+  stroke-dasharray: 6 3;
+}
+
+.edgeHit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18px;
+}
+
+.edgeLabelGroup {
+  pointer-events: all;
+}
+
+.edgeLabelBg {
+  fill: #fffdf8;
+  fill-opacity: 0.94;
+  stroke: #dfd5c4;
+  stroke-width: 1px;
+}
+
+.edgeLabelBgError {
+  fill: #fbe5e3;
+  stroke: #b8332a;
+}
+
+.edgeLabelBgActive {
+  fill: #fff1db;
+  stroke: var(--accent-tm);
+}
+
+.edgeLabelText {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: #1f1e1c;
+  text-anchor: middle;
+}
+
+.edgeLabelTextError {
+  fill: #991f1a;
+}
+
+/* Popover de nueva transición */
+.transitionDialog {
+  background-color: #fffdf8;
+  border: 2px solid var(--text-ink);
+  border-radius: var(--radius-ctrl);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.monoInline {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.dialogCloseBtn,
+.inspectorClose {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--bg-sand);
+  color: var(--text-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialogBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.85rem;
+}
+
+.dialogField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dialogLabel {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.primaryBtn,
+.secondaryBtn {
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.primaryBtn {
+  border: 0;
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.45;
+}
+
+.secondaryBtn {
+  border: 2px solid var(--text-ink);
+  background-color: #fffdf8;
+  color: var(--text-ink);
+}
+
+.secondaryBtn:hover:not(:disabled) {
+  background-color: var(--bg-sand);
+}
+
+.secondaryBtn:disabled {
+  opacity: 0.45;
+}
+
+/* Panel Inspector de nodo o arista */
+.inspector {
+  background-color: #fffdf8;
+  border: 2px solid var(--text-ink);
+  border-radius: var(--radius-ctrl);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.inspectorHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.inspectorTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.inspectorRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.inspectorInput {
+  min-height: 40px;
+  padding: 0.35rem 0.65rem;
+  border: 2px solid var(--text-ink);
+  border-radius: 4px;
+  background-color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.inspectorFlags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.flagToggle {
+  min-height: 40px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+  border: 2px solid var(--text-ink);
+  background-color: var(--bg-sand);
+  color: var(--text-ink);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.flagToggle[aria-pressed='true'] {
+  background-color: var(--bg-sidebar);
+  color: var(--text-bone);
+}
+
+.inspectorRules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.inspectorRuleCard {
+  padding: 0.6rem 0.65rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-sand);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.inspectorRuleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.inspectorSelect {
+  min-height: 36px;
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  border: 2px solid var(--text-ink);
+  background-color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.moveSegmented {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 36px);
+  border: 2px solid var(--text-ink);
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.moveBtn {
+  min-height: 34px;
+  border: 0;
+  border-right: 1px solid var(--text-ink);
+  background-color: transparent;
+  color: var(--text-ink);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.moveBtn:last-child {
+  border-right: 0;
+}
+
+.moveBtn[aria-pressed='true'] {
+  background-color: var(--text-ink);
+  color: var(--text-bone);
+}
+
+.inspectorDeleteRule {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  border: 1px solid var(--text-muted);
+  background-color: #ffffff;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inspectorDeleteRule:hover {
+  background-color: #fbe5e3;
+  color: #991f1a;
+  border-color: #991f1a;
+}
+
+.inspectorError {
+  border-radius: 4px;
+  background-color: var(--status-error-bg);
+  color: var(--status-error-fg);
+  border-left: 4px solid var(--status-error-fg);
+  padding: 0.45rem 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.inspectorWarn {
+  border-radius: 4px;
+  background-color: var(--status-warn-bg);
+  color: var(--status-warn-fg);
+  border-left: 4px solid var(--status-warn-fg);
+  padding: 0.45rem 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.inspectorEmpty {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.dangerBtn {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 4px;
+  border: 2px solid #991f1a;
+  background-color: #fbe5e3;
+  color: #991f1a;
+  font-weight: 700;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Definición formal y tabla de δ */
+.formalSection {
+  background-color: #fffdf8;
+  border: 2px solid var(--text-ink);
+  border-radius: var(--radius-ctrl);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.formalHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.formalTitle {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.exportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.formalEmpty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.formalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.tupleGrid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  background-color: var(--bg-sand);
+  border-radius: 4px;
+  padding: 0.75rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.tupleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tupleRow dt {
+  font-weight: 700;
+  min-width: 60px;
+}
+
+.tupleRow dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.deltaTableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.deltaTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.deltaTable caption {
+  text-align: left;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 0.45rem;
+}
+
+.deltaTable th,
+.deltaTable td {
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border-card);
+  white-space: nowrap;
+}
+
+.deltaTable th {
+  background-color: var(--bg-sand);
+  font-weight: 700;
+}
+
+.deltaRowActive {
+  background-color: #fff1db;
+  font-weight: 700;
+}
+
+.deltaEmptyCell {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+@media (min-width: 768px) {
+  .toolLabel {
+    display: inline;
+  }
+
+  .canvasFrame {
+    height: 490px;
+  }
+
+  .tupleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgePath,
+  .graphNode {
+    transition: none !important;
+  }
+}
