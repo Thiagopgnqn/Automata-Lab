@@ -11,9 +11,16 @@ import styles from './TopBanner.module.css';
 interface TopBannerProps {
   muted: boolean;
   onToggleMute: () => void;
+  cabiSpeaks: boolean;
+  onToggleCabiSpeaks: () => void;
 }
 
-export function TopBanner({ muted, onToggleMute }: TopBannerProps) {
+export function TopBanner({
+  muted,
+  onToggleMute,
+  cabiSpeaks,
+  onToggleCabiSpeaks,
+}: TopBannerProps) {
   const [helpOpen, setHelpOpen] = useState(false);
   const popoverId = useId();
   const actionsRef = useRef<HTMLDivElement | null>(null);
@@ -134,6 +141,22 @@ export function TopBanner({ muted, onToggleMute }: TopBannerProps) {
                   <kbd className={styles.kbd}>M</kbd>
                 </li>
               </ul>
+
+              <hr className={styles.popoverDivider} />
+
+              <div className={styles.switchRow}>
+                <span id="cabi-speaks-label">Cabi habla</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={cabiSpeaks}
+                  aria-labelledby="cabi-speaks-label"
+                  className={styles.switchBtn}
+                  onClick={onToggleCabiSpeaks}
+                >
+                  <span className={styles.switchKnob} />
+                </button>
+              </div>
             </div>
           )}
         </div>

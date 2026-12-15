@@ -6,6 +6,7 @@ import type {
   TMSimulationSession,
   TMSnapshot,
 } from '../../../engine/automata/tm/types';
+import { useMascotMood } from '../../hooks/useMascotMood';
 import type { PlaybackSpeed, WritePulse } from '../../hooks/useTMSimulation';
 import {
   IconPause,
@@ -14,6 +15,7 @@ import {
   IconStepBack,
   IconStepForward,
 } from '../Icons';
+import { Mascot } from '../Mascot/Mascot';
 import styles from './TapeStage.module.css';
 
 const SPEED_OPTIONS: PlaybackSpeed[] = [0.5, 1, 2, 4];
@@ -27,6 +29,7 @@ interface TapeStageProps {
   isPlaying: boolean;
   speed: PlaybackSpeed;
   lastWritePulse: WritePulse | null;
+  cabiSpeaks: boolean;
   onSpeedChange: (speed: PlaybackSpeed) => void;
   onStepForward: () => void;
   onStepBackward: () => void;
@@ -44,6 +47,7 @@ export function TapeStage({
   isPlaying,
   speed,
   lastWritePulse,
+  cabiSpeaks,
   onSpeedChange,
   onStepForward,
   onStepBackward,
@@ -51,6 +55,15 @@ export function TapeStage({
   onReset,
   onExtendLimit,
 }: TapeStageProps) {
+  const { mood, bubbleText } = useMascotMood({
+    session,
+    snapshot,
+    currentStateName,
+    isPlaying,
+    speed,
+    lastWritePulse,
+    cabiSpeaks,
+  });
   const [draftInput, setDraftInput] = useState(tapeInput);
   const tapeScrollRef = useRef<HTMLDivElement | null>(null);
   const headCellRef = useRef<HTMLDivElement | null>(null);
@@ -106,10 +119,18 @@ export function TapeStage({
 
   return (
     <section className={styles.stage} aria-label="Cinta de la Máquina de Turing">
-      <p className={styles.statusLine}>
+      <p className={styles.statusLine} aria-live="polite">
         estado {currentStateName} · paso {step}/{stepLimit} · regla{' '}
         {appliedRule}
       </p>
+
+      {cabiSpeaks && (
+        <div className={styles.bubbleBar} aria-hidden="true">
+          {bubbleText && (
+            <span className={styles.cabiBubble}>{bubbleText}</span>
+          )}
+        </div>
+      )}
 
       <div className={styles.tapeWindow}>
         <div
@@ -141,36 +162,39 @@ export function TapeStage({
                 ref={cell.isHead ? headCellRef : undefined}
                 className={styles.tileWrap}
               >
-                {cell.isHead && (
-                  <span
-                    key={`head-${step}-${cell.index}`}
-                    className={styles.headMarker}
-                    aria-hidden="true"
-                  />
-                )}
-                <div
-                  key={
-                    isWrittenNow
-                      ? `${cell.index}-flip-${step}`
-                      : shouldWave
-                        ? `${cell.index}-wave-${step}`
-                        : `${cell.index}`
-                  }
-                  style={
-                    shouldWave
-                      ? { animationDelay: `${delayMs}ms` }
-                      : undefined
-                  }
-                  className={`${styles.tile} ${
-                    isBlank ? styles.tileBlank : ''
-                  } ${cell.isHead ? styles.tileHead : ''} ${
-                    isWrittenNow ? styles.tileFlip : ''
-                  } ${shouldWave ? styles.tileWave : ''}`}
-                  aria-label={`Celda ${cell.index}: ${
-                    isBlank ? 'blanco ƀ' : cell.symbol
-                  }${cell.isHead ? ' (cabezal acá)' : ''}`}
-                >
-                  {cell.symbol}
+                <div className={styles.tileAnchor}>
+                  {cell.isHead && (
+                    <div
+                      key={`head-${step}-${cell.index}`}
+                      className={styles.headSlot}
+                    >
+                      <Mascot mood={mood} stateName={currentStateName} />
+                    </div>
+                  )}
+                  <div
+                    key={
+                      isWrittenNow
+                        ? `${cell.index}-flip-${step}`
+                        : shouldWave
+                          ? `${cell.index}-wave-${step}`
+                          : `${cell.index}`
+                    }
+                    style={
+                      shouldWave
+                        ? { animationDelay: `${delayMs}ms` }
+                        : undefined
+                    }
+                    className={`${styles.tile} ${
+                      isBlank ? styles.tileBlank : ''
+                    } ${cell.isHead ? styles.tileHead : ''} ${
+                      isWrittenNow ? styles.tileFlip : ''
+                    } ${shouldWave ? styles.tileWave : ''}`}
+                    aria-label={`Celda ${cell.index}: ${
+                      isBlank ? 'blanco ƀ' : cell.symbol
+                    }${cell.isHead ? ' (cabezal acá)' : ''}`}
+                  >
+                    {cell.symbol}
+                  </div>
                 </div>
                 <span className={styles.tileIndex} aria-hidden="true">
                   {cell.index}

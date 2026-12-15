@@ -38,6 +38,11 @@ Sos el asistente de desarrollo de **Automata Lab**. Seguí estas reglas en cada 
   - **Franjas de color plano por autómata**: Máquina de Turing (`#D95D39` terracota), AFD (`#C9971C` mostaza), Autómata de Pila (`#1E7A74` verde azulado), ALA (`#2B5B8A` azul).
   - **Íconos y controles**: usar exclusivamente **íconos SVG de trazo uniforme** (prohibido usar emojis en controles), control segmentado para opciones cortas como velocidad, atajos en popover `?` y barra de transporte fija abajo en móvil pensada para el pulgar.
 - **Animaciones con carácter**: flip de ficha al escribir en una celda, rebote del cabezal al moverse, ola de rebote sobre la cinta al aceptar y sacudida horizontal al rechazar — **respetando siempre `prefers-reduced-motion`** para desactivar o simplificar movimientos.
+- **Mascota (Cabi)**:
+  - **Nombre y diseño**: **Cabi**, el cabezal de la Máquina de Turing hecho personaje en SVG inline plano (cuerpo cuadrado carbón de esquinas casi rectas, ojos grandes color hueso que siguen la celda actual y detalle terracota, sin degradados, brillos ni imágenes externas). Reemplaza al marcador triangular sobre la celda activa y lleva un cartelito con el estado actual.
+  - **Personalidad**: compañera amable y cercana en español rioplatense con voseo; **nunca se burla de los errores de quien está aprendiendo**.
+  - **Expresiones**: reposo (parpadeo), leyendo, moviéndose (`I` / `D` / `P`), escribiendo, aceptó (contento con salto), rechazó (mareado) y límite de pasos (sorprendido).
+  - **Accesibilidad y control**: la mascota y su globito son **siempre decorativos** (`aria-hidden="true"`), mientras que toda la información crítica vive en la línea de estado con `aria-live`. Sus globitos pueden apagarse desde el interruptor **"Cabi habla"** en el popover `?` (persistido en `localStorage`), y bajo `prefers-reduced-motion` pasa a poses estáticas sin animación continua.
 - **Sonido**:
   - Todos los efectos de sonido se sintetizan en tiempo real con **Web Audio API** (prohibido usar archivos de audio externos como `.mp3`, `.wav` u `.ogg`).
   - Incluí siempre un **botón visible en la interfaz para silenciar/activar el sonido** (*mute*).

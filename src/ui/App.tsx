@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getMuted, toggleMuted } from '../audio/soundEngine';
 import { BLANK_SYMBOL } from '../engine/core/types';
 import {
@@ -8,15 +8,39 @@ import {
 } from '../exercises';
 import styles from './App.module.css';
 import { ExerciseSidebar } from './components/ExerciseSidebar/ExerciseSidebar';
+import { MascotSheet } from './components/Mascot/MascotSheet';
 import { TapeStage } from './components/TapeStage/TapeStage';
 import { TopBanner } from './components/TopBanner/TopBanner';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { getCabiSpeaks, setCabiSpeaks } from './hooks/useMascotMood';
 import { useTMSimulation } from './hooks/useTMSimulation';
 import { getProvisionalProgramForExercise } from './provisionalProgram';
 
 export function App() {
   const [selectedId, setSelectedId] = useState<string>(tmReplaceBaDeExercise.id);
   const [muted, setMuted] = useState<boolean>(() => getMuted());
+  const [cabiSpeaks, setCabiSpeaksState] = useState<boolean>(() =>
+    getCabiSpeaks(),
+  );
+  const [isMascotSheet, setIsMascotSheet] = useState<boolean>(
+    () =>
+      import.meta.env.DEV &&
+      typeof window !== 'undefined' &&
+      window.location.hash === '#mascota',
+  );
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) {
+      return;
+    }
+    const syncHash = () => {
+      setIsMascotSheet(window.location.hash === '#mascota');
+    };
+    window.addEventListener('hashchange', syncHash);
+    return () => {
+      window.removeEventListener('hashchange', syncHash);
+    };
+  }, []);
 
   const program = useMemo(
     () => getProvisionalProgramForExercise(selectedId),
@@ -30,6 +54,14 @@ export function App() {
 
   const handleToggleMute = useCallback(() => {
     setMuted(toggleMuted());
+  }, []);
+
+  const handleToggleCabiSpeaks = useCallback(() => {
+    setCabiSpeaksState((prev) => {
+      const next = !prev;
+      setCabiSpeaks(next);
+      return next;
+    });
   }, []);
 
   const handleSelectExercise = useCallback(
@@ -59,12 +91,21 @@ export function App() {
     onToggleMute: handleToggleMute,
   });
 
+  if (isMascotSheet) {
+    return <MascotSheet />;
+  }
+
   const sigma = simulation.compiled?.sigma ?? program.inputAlphabet;
   const gamma = simulation.compiled?.gamma ?? [...sigma, BLANK_SYMBOL];
 
   return (
     <div className={styles.shell}>
-      <TopBanner muted={muted} onToggleMute={handleToggleMute} />
+      <TopBanner
+        muted={muted}
+        onToggleMute={handleToggleMute}
+        cabiSpeaks={cabiSpeaks}
+        onToggleCabiSpeaks={handleToggleCabiSpeaks}
+      />
 
       <div className={styles.workspace}>
         <ExerciseSidebar
@@ -88,6 +129,7 @@ export function App() {
             isPlaying={simulation.isPlaying}
             speed={simulation.speed}
             lastWritePulse={simulation.lastWritePulse}
+            cabiSpeaks={cabiSpeaks}
             onSpeedChange={simulation.setSpeed}
             onStepForward={simulation.stepForward}
             onStepBackward={simulation.stepBackward}
