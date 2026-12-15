@@ -5,6 +5,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .sidebar :focus-visible {
@@ -77,6 +78,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.05rem;
+  min-width: 0;
 }
 
 .fieldGroup {
@@ -133,6 +135,135 @@
   color: var(--text-bone);
 }
 
+/* Editor de símbolos auxiliares / Σ en Laboratorio Libre */
+.symbolEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-ctrl);
+  background-color: var(--bg-sidebar-elevated);
+}
+
+.symbolEditorTitle {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-bone);
+}
+
+.symbolChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.symbolEmpty {
+  font-size: 0.8rem;
+  color: var(--text-bone-muted);
+}
+
+.symbolChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.35rem 0.2rem 0.55rem;
+  border-radius: 4px;
+  background-color: #171614;
+  color: var(--text-bone);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.symbolRemoveBtn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background-color: transparent;
+  color: var(--text-bone-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.symbolRemoveBtn:hover {
+  background-color: #5b2521;
+  color: #ffffff;
+}
+
+.symbolForm {
+  display: flex;
+  gap: 0.4rem;
+  align-items: stretch;
+}
+
+.symbolInput {
+  width: 64px;
+  min-height: 36px;
+  padding: 0.25rem 0.45rem;
+  border: 2px solid #595249;
+  border-radius: 4px;
+  background-color: #171614;
+  color: var(--text-bone);
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.symbolAddBtn {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 0.25rem 0.65rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.symbolAddBtn:hover {
+  background-color: #ea6f4b;
+}
+
+.symbolError {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #ffb0a8;
+}
+
+.undoInline {
+  padding: 0.55rem 0.7rem;
+  border-radius: 4px;
+  background-color: #352c26;
+  border-left: 3px solid var(--accent-tm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-bone);
+}
+
+.undoInlineBtn {
+  align-self: flex-start;
+  min-height: 30px;
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .hintText {
   margin: 0;
   padding-left: 0.75rem;
@@ -143,6 +274,64 @@
 
 .hintText strong {
   color: var(--text-bone);
+}
+
+/* Evaluación de casos */
+.evalControls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.runSuiteBtn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 0;
+  border-radius: var(--radius-ctrl);
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+  font-weight: 800;
+  font-size: 0.94rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.runSuiteBtn:hover:not(:disabled) {
+  background-color: #ea6f4b;
+}
+
+.runSuiteBtn:disabled {
+  opacity: 0.5;
+}
+
+.blockedNote {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #ffb0a8;
+}
+
+.suiteSummaryPass,
+.suiteSummaryPartial {
+  padding: 0.55rem 0.7rem;
+  border-radius: 4px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.suiteSummaryPass {
+  background-color: #15452e;
+  color: #c8f5dc;
+}
+
+.suiteSummaryPartial {
+  background-color: #3d211f;
+  color: #ffd0cc;
 }
 
 .casesHeader {
@@ -165,6 +354,12 @@
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 0.4rem;
+}
+
+.caseItem {
+  display: flex;
+  flex-direction: column;
   gap: 0.3rem;
 }
 
@@ -178,8 +373,8 @@
   background-color: var(--bg-sidebar-elevated);
   color: var(--text-bone);
   display: flex;
-  flex-direction: column;
-  gap: 0.14rem;
+  align-items: flex-start;
+  gap: 0.5rem;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
@@ -190,6 +385,33 @@
 .caseButtonActive {
   border-left-color: var(--accent-tm);
   background-color: #342824;
+}
+
+.caseStatusIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconPending {
+  color: var(--text-bone-muted);
+}
+
+.iconPassed {
+  color: #6ee0a8;
+}
+
+.iconFailed {
+  color: #ff8e85;
+}
+
+.caseTextWrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
 }
 
 .caseLabel {
@@ -203,6 +425,87 @@
   font-size: 0.77rem;
   color: #f6c48f;
   overflow-wrap: anywhere;
+}
+
+/* Diagnóstico expandible "Qué pasó" */
+.diagToggleBtn {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0.22rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid #8a4b45;
+  background-color: #321d1b;
+  color: #ffd2ce;
+  font-size: 0.79rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.diagToggleBtn:hover {
+  background-color: #462724;
+}
+
+.diagPanel {
+  padding: 0.65rem 0.75rem;
+  border-radius: 4px;
+  background-color: #161513;
+  border-left: 3px solid #ff8e85;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--text-bone);
+  min-width: 0;
+}
+
+.diagMsg {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.diffBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  min-width: 0;
+}
+
+.diffRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.diffTitle {
+  color: var(--text-bone-muted);
+  font-size: 0.72rem;
+}
+
+.diffValue {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  color: var(--text-bone);
+}
+
+.diffHighlight {
+  background-color: #b8332a;
+  color: #ffffff;
+  padding: 0 0.2rem;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+.diagHint {
+  margin: 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border-sidebar);
+  color: #ffd39b;
+  line-height: 1.4;
 }
 
 /* Franjas de autómatas de ancho completo estilo Críptico */

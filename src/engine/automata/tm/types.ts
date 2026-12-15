@@ -135,6 +135,7 @@ export interface TMTestCase {
   expectedTapeOutput?: string;
   initialHeadOffset?: number;
   expectedFinalHeadIndex?: number;
+  ifFails?: string;
 }
 
 /** Definición de un ejercicio guiado para Máquina de Turing. */

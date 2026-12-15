@@ -24,6 +24,12 @@ export interface MascotPresentation {
   bubbleText: string | null;
 }
 
+export interface EvaluationFeedback {
+  allPassed: boolean;
+  passedCount: number;
+  totalCount: number;
+}
+
 /** Lee de localStorage si Cabi tiene habilitados los globitos de texto. */
 export function getCabiSpeaks(): boolean {
   if (typeof window === 'undefined') {
@@ -90,11 +96,12 @@ export interface UseMascotMoodParams {
   cabiSpeaks: boolean;
   isCompiled: boolean;
   compileIssues: ValidationIssue[];
+  evaluationFeedback: EvaluationFeedback | null;
 }
 
 /**
  * Calcula la expresión y el globito de Cabi únicamente a partir del estado
- * actual de la simulación y de la compilación de los bloques.
+ * actual de la simulación, la compilación y el resultado de evaluar casos.
  */
 export function useMascotMood({
   session,
@@ -106,12 +113,30 @@ export function useMascotMood({
   cabiSpeaks,
   isCompiled,
   compileIssues,
+  evaluationFeedback,
 }: UseMascotMoodParams): MascotPresentation {
   return useMemo(() => {
     if (!isCompiled) {
       return {
         mood: 'rejected',
         bubbleText: cabiSpeaks ? explainCompileError(compileIssues) : null,
+      };
+    }
+
+    if (evaluationFeedback) {
+      if (evaluationFeedback.allPassed) {
+        return {
+          mood: 'accepted',
+          bubbleText: cabiSpeaks
+            ? `¡Pasaron los ${evaluationFeedback.totalCount} casos!`
+            : null,
+        };
+      }
+      return {
+        mood: 'rejected',
+        bubbleText: cabiSpeaks
+          ? `Pasaron ${evaluationFeedback.passedCount} de ${evaluationFeedback.totalCount}. Mirá "Qué pasó" en los que fallaron.`
+          : null,
       };
     }
 
@@ -176,6 +201,7 @@ export function useMascotMood({
     cabiSpeaks,
     compileIssues,
     currentStateName,
+    evaluationFeedback,
     isCompiled,
     isPlaying,
     lastWritePulse,

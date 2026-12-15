@@ -277,4 +277,65 @@ describe('Compilador de bloques a MT determinista (compiler.ts)', () => {
       ),
     ).toBe(true);
   });
+
+  it('incluye los símbolos auxiliares en Γ, en la definición formal y en "todos los demás"', () => {
+    const program: TMBlockProgram = {
+      inputAlphabet: ['1', '2', '*'],
+      auxiliarySymbols: ['A', 'X'],
+      states: [
+        {
+          id: 'q0',
+          name: 'q0',
+          isInitial: true,
+          isFinal: false,
+          rules: [
+            {
+              id: 'r_1',
+              readSymbols: ['1'],
+              write: { mode: 'fixed', symbol: 'A' },
+              move: 'D',
+              nextStateId: 'q0',
+            },
+            {
+              id: 'r_blank',
+              readSymbols: [BLANK_SYMBOL],
+              write: { mode: 'keep' },
+              move: 'P',
+              nextStateId: 'q_fin',
+            },
+            {
+              id: 'r_others',
+              readSymbols: [],
+              readOthers: true,
+              write: { mode: 'keep' },
+              move: 'D',
+              nextStateId: 'q0',
+            },
+          ],
+        },
+        {
+          id: 'q_fin',
+          name: 'q_fin',
+          isInitial: false,
+          isFinal: true,
+          rules: [],
+        },
+      ],
+    };
+
+    const { compiled, issues } = compileTMProgram(program);
+    expect(issues.filter((i) => i.severity === 'error')).toHaveLength(0);
+    expect(compiled).not.toBeNull();
+    expect(compiled?.sigma).toEqual(['1', '2', '*']);
+    expect(compiled?.gamma).toEqual(['1', '2', '*', 'A', 'X', BLANK_SYMBOL]);
+
+    // "todos los demás" debe cubrir también el auxiliar X además de 2 y *
+    expect(compiled?.delta[makeTransitionKey('q0', 'X')].label).toBe('X;X,D');
+    expect(compiled?.delta[makeTransitionKey('q0', 'A')].label).toBe('A;A,D');
+
+    const formal = buildTMFormalDefinition(compiled!);
+    expect(formal.sigma).toEqual(['1', '2', '*']);
+    expect(formal.gamma).toEqual(['1', '2', '*', 'A', 'X', BLANK_SYMBOL]);
+    expect(formal.delta.some((row) => row.readSymbol === 'X')).toBe(true);
+  });
 });

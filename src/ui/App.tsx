@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getMuted, toggleMuted } from '../audio/soundEngine';
+import {
+  getMuted,
+  playAccept,
+  playRejectOrLimit,
+  toggleMuted,
+} from '../audio/soundEngine';
+import { runTMExerciseSuite } from '../engine/automata/tm/simulator';
+import {
+  DEFAULT_TEST_STEP_LIMIT,
+  type TMExerciseSuiteResult,
+} from '../engine/automata/tm/types';
 import { BLANK_SYMBOL } from '../engine/core/types';
 import {
   TM_EXERCISES,
@@ -15,7 +25,11 @@ import { TapeStage } from './components/TapeStage/TapeStage';
 import { TopBanner } from './components/TopBanner/TopBanner';
 import { useExerciseProgram } from './hooks/useExerciseProgram';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { getCabiSpeaks, setCabiSpeaks } from './hooks/useMascotMood';
+import {
+  getCabiSpeaks,
+  setCabiSpeaks,
+  type EvaluationFeedback,
+} from './hooks/useMascotMood';
 import { useTMSimulation } from './hooks/useTMSimulation';
 import { buildStateColorMap } from './stateColors';
 
@@ -32,6 +46,11 @@ export function App() {
   const [cabiSpeaks, setCabiSpeaksState] = useState<boolean>(() =>
     getCabiSpeaks(),
   );
+  const [suiteResult, setSuiteResult] = useState<TMExerciseSuiteResult | null>(
+    null,
+  );
+  const [evaluationFeedback, setEvaluationFeedback] =
+    useState<EvaluationFeedback | null>(null);
   const [isMascotSheet, setIsMascotSheet] = useState<boolean>(
     () =>
       import.meta.env.DEV &&
@@ -52,6 +71,12 @@ export function App() {
     };
   }, []);
 
+  const isFreeLab = selectedId === TM_FREE_LAB_PRESET.id;
+  const selectedExercise = useMemo(
+    () => TM_EXERCISES.find((item) => item.id === selectedId) ?? null,
+    [selectedId],
+  );
+
   const exerciseSigma = useMemo(
     () => getSigmaForExercise(selectedId),
     [selectedId],
@@ -63,6 +88,12 @@ export function App() {
     editor.compiled,
     tmReplaceBaDeExercise.defaultTapeInput,
   );
+
+  // Al cambiar de ejercicio o recompilar el programa, limpiamos resultados previos de evaluación.
+  useEffect(() => {
+    setSuiteResult(null);
+    setEvaluationFeedback(null);
+  }, [selectedId, editor.compiled]);
 
   const stateColors = useMemo(
     () => buildStateColorMap(editor.program.states),
@@ -94,6 +125,7 @@ export function App() {
       const defaultInput = found
         ? found.defaultTapeInput
         : TM_FREE_LAB_PRESET.defaultTapeInput;
+      setEvaluationFeedback(null);
       simulation.reset(defaultInput);
     },
     [simulation],
@@ -101,16 +133,62 @@ export function App() {
 
   const handleLoadTestCase = useCallback(
     (input: string) => {
+      setEvaluationFeedback(null);
       simulation.reset(input);
     },
     [simulation],
   );
 
+  const handleRunSuite = useCallback(() => {
+    if (!editor.compiled || !selectedExercise) {
+      return;
+    }
+    const result = runTMExerciseSuite(
+      editor.compiled,
+      selectedExercise,
+      DEFAULT_TEST_STEP_LIMIT,
+    );
+    setSuiteResult(result);
+    setEvaluationFeedback({
+      allPassed: result.allPassed,
+      passedCount: result.passedCount,
+      totalCount: result.totalCount,
+    });
+    if (result.allPassed) {
+      playAccept();
+    } else {
+      playRejectOrLimit();
+    }
+  }, [editor.compiled, selectedExercise]);
+
+  const handleStepForward = useCallback(() => {
+    setEvaluationFeedback(null);
+    simulation.stepForward();
+  }, [simulation]);
+
+  const handleStepBackward = useCallback(() => {
+    setEvaluationFeedback(null);
+    simulation.stepBackward();
+  }, [simulation]);
+
+  const handleTogglePlay = useCallback(() => {
+    setEvaluationFeedback(null);
+    simulation.togglePlay();
+  }, [simulation]);
+
+  const handleReset = useCallback(
+    (nextInput?: string) => {
+      setEvaluationFeedback(null);
+      simulation.reset(nextInput);
+    },
+    [simulation],
+  );
+
   useKeyboardShortcuts({
-    onTogglePlay: simulation.togglePlay,
-    onStepForward: simulation.stepForward,
-    onStepBackward: simulation.stepBackward,
-    onReset: () => simulation.reset(),
+    onTogglePlay: handleTogglePlay,
+    onStepForward: handleStepForward,
+    onStepBackward: handleStepBackward,
+    onReset: () => handleReset(),
     onToggleMute: handleToggleMute,
   });
 
@@ -120,10 +198,14 @@ export function App() {
 
   const sigma = editor.compiled?.sigma ?? editor.program.inputAlphabet;
   const gamma =
-    editor.compiled?.gamma ?? [
-      ...editor.program.inputAlphabet.filter((s) => s !== BLANK_SYMBOL),
-      BLANK_SYMBOL,
-    ];
+    editor.compiled?.gamma ??
+    Array.from(
+      new Set([
+        ...editor.program.inputAlphabet.filter((s) => s !== BLANK_SYMBOL),
+        ...editor.program.auxiliarySymbols.filter((s) => s !== BLANK_SYMBOL),
+        BLANK_SYMBOL,
+      ]),
+    );
 
   const activeStateId = simulation.snapshot?.stateId ?? null;
   const activeRuleBlockId =
@@ -146,12 +228,26 @@ export function App() {
           exercises={TM_EXERCISES}
           freeLabPreset={TM_FREE_LAB_PRESET}
           selectedId={selectedId}
+          isFreeLab={isFreeLab}
+          allowAuxiliarySymbols={
+            isFreeLab || Boolean(selectedExercise?.allowAuxiliarySymbols)
+          }
           sigma={sigma}
+          auxiliarySymbols={editor.program.auxiliarySymbols}
           gamma={gamma}
           stateNames={stateNames}
           activeTapeInput={simulation.tapeInput}
+          isCompiled={Boolean(editor.compiled)}
+          suiteResult={suiteResult}
+          undoNotice={editor.undoNotice}
           onSelectExercise={handleSelectExercise}
           onLoadTestCase={handleLoadTestCase}
+          onRunSuite={handleRunSuite}
+          onAddAuxSymbol={editor.addAuxiliarySymbol}
+          onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
+          onAddInputSymbol={editor.addInputSymbol}
+          onRemoveInputSymbol={editor.removeInputSymbol}
+          onUndo={editor.undo}
         />
 
         <main className={styles.mainColumn}>
@@ -163,6 +259,7 @@ export function App() {
             stateNames={stateNames}
             isCompiled={Boolean(editor.compiled)}
             compileIssues={editor.issues}
+            evaluationFeedback={evaluationFeedback}
             tapeInput={simulation.tapeInput}
             formattedOutput={simulation.formattedOutput}
             isPlaying={simulation.isPlaying}
@@ -170,10 +267,10 @@ export function App() {
             lastWritePulse={simulation.lastWritePulse}
             cabiSpeaks={cabiSpeaks}
             onSpeedChange={simulation.setSpeed}
-            onStepForward={simulation.stepForward}
-            onStepBackward={simulation.stepBackward}
-            onTogglePlay={simulation.togglePlay}
-            onReset={simulation.reset}
+            onStepForward={handleStepForward}
+            onStepBackward={handleStepBackward}
+            onTogglePlay={handleTogglePlay}
+            onReset={handleReset}
             onExtendLimit={simulation.extendLimit}
           />
 

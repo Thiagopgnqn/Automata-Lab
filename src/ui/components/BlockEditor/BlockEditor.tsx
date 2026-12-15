@@ -64,11 +64,14 @@ export function BlockEditor({
 }: BlockEditorProps) {
   const ruleRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  // Símbolos disponibles de Γ del ejercicio activo (Σ + ƀ; auxiliares llegan en Hito 3B).
-  const availableGamma = [
-    ...program.inputAlphabet.filter((s) => s !== BLANK_SYMBOL),
-    BLANK_SYMBOL,
-  ];
+  // Símbolos disponibles de Γ del ejercicio activo (Σ + auxiliares + ƀ).
+  const availableGamma = Array.from(
+    new Set([
+      ...program.inputAlphabet.filter((s) => s !== BLANK_SYMBOL),
+      ...program.auxiliarySymbols.filter((s) => s !== BLANK_SYMBOL),
+      BLANK_SYMBOL,
+    ]),
+  );
   const stateNames = program.states.map((s) => s.name.trim()).filter(Boolean);
   const stateIdsSet = new Set(program.states.map((s) => s.id));
 

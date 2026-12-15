@@ -129,6 +129,57 @@ function nextStateName(states: TMStateBlock[]): string {
   return `q${index}`;
 }
 
+function validateSingleCharSymbol(raw: string): string | null {
+  const trimmed = raw.trim();
+  const chars = Array.from(trimmed);
+  if (chars.length !== 1) {
+    return 'Ingresá exactamente un símbolo de un carácter.';
+  }
+  const ch = chars[0];
+  if (ch === ';' || ch === ',' || /\s/.test(ch)) {
+    return 'Ese símbolo no se puede usar (evitá espacios, ";" y ",").';
+  }
+  if (ch === BLANK_SYMBOL) {
+    return `El blanco ${BLANK_SYMBOL} ya forma parte de Γ.`;
+  }
+  return null;
+}
+
+function findRulesUsingSymbol(
+  states: TMStateBlock[],
+  symbol: string,
+): Array<{ stateName: string; ruleIndex: number }> {
+  const usages: Array<{ stateName: string; ruleIndex: number }> = [];
+  for (const state of states) {
+    const stateLabel = state.name.trim() || state.id;
+    state.rules.forEach((rule, index) => {
+      const reads = !rule.readOthers && rule.readSymbols.includes(symbol);
+      const writes = rule.write.mode === 'fixed' && rule.write.symbol === symbol;
+      if (reads || writes) {
+        usages.push({ stateName: stateLabel, ruleIndex: index + 1 });
+      }
+    });
+  }
+  return usages;
+}
+
+function stripSymbolFromStates(
+  states: TMStateBlock[],
+  symbol: string,
+): TMStateBlock[] {
+  return states.map((state) => ({
+    ...state,
+    rules: state.rules.map((rule) => ({
+      ...rule,
+      readSymbols: rule.readSymbols.filter((s) => s !== symbol),
+      write:
+        rule.write.mode === 'fixed' && rule.write.symbol === symbol
+          ? { mode: 'keep' }
+          : rule.write,
+    })),
+  }));
+}
+
 export interface UseExerciseProgramResult {
   program: TMBlockProgram;
   compiled: CompiledTM | null;
@@ -146,6 +197,10 @@ export interface UseExerciseProgramResult {
     updater: (rule: TMRuleBlock) => TMRuleBlock,
   ) => void;
   deleteRule: (stateId: string, ruleId: string) => void;
+  addAuxiliarySymbol: (raw: string) => string | null;
+  removeAuxiliarySymbol: (symbol: string) => void;
+  addInputSymbol: (raw: string) => string | null;
+  removeInputSymbol: (symbol: string) => void;
   resetProgramToEmpty: () => void;
   undo: () => void;
   dismissUndo: () => void;
@@ -178,7 +233,6 @@ export function useExerciseProgram(
     }
   }, [exerciseId, sigma]);
 
-  // Autoguardado inmediato en localStorage y compilación con debounce corto.
   useEffect(() => {
     saveStoredProgram(exerciseId, program);
     const timer = window.setTimeout(() => {
@@ -189,7 +243,6 @@ export function useExerciseProgram(
     };
   }, [exerciseId, program]);
 
-  // Auto-oculta el aviso de Deshacer después de unos segundos.
   useEffect(() => {
     if (!undoNotice) {
       return;
@@ -240,8 +293,6 @@ export function useExerciseProgram(
       if (!target) {
         return prev;
       }
-      // Si ya era inicial, lo desmarca (para permitir probar el aviso de falta de inicial);
-      // si no lo era, pasa a ser el único inicial.
       const nextIsInitial = !target.isInitial;
       return {
         ...prev,
@@ -279,42 +330,43 @@ export function useExerciseProgram(
     });
   }, []);
 
-  const addRule = useCallback(
-    (stateId: string) => {
-      setProgram((prev) => {
-        const targetState = prev.states.find((st) => st.id === stateId);
-        if (!targetState) {
-          return prev;
-        }
-        const usedSymbols = new Set<string>();
-        targetState.rules.forEach((r) => {
-          r.readSymbols.forEach((sym) => usedSymbols.add(sym));
-        });
-        const availablePool = [...prev.inputAlphabet, BLANK_SYMBOL];
-        const firstFree =
-          availablePool.find((sym) => !usedSymbols.has(sym)) ??
-          availablePool[0] ??
-          BLANK_SYMBOL;
-
-        const newRule: TMRuleBlock = {
-          id: makeUniqueId('regla'),
-          readSymbols: [firstFree],
-          readOthers: false,
-          write: { mode: 'keep' },
-          move: 'D',
-          nextStateId: stateId,
-        };
-
-        return {
-          ...prev,
-          states: prev.states.map((st) =>
-            st.id === stateId ? { ...st, rules: [...st.rules, newRule] } : st,
-          ),
-        };
+  const addRule = useCallback((stateId: string) => {
+    setProgram((prev) => {
+      const targetState = prev.states.find((st) => st.id === stateId);
+      if (!targetState) {
+        return prev;
+      }
+      const usedSymbols = new Set<string>();
+      targetState.rules.forEach((r) => {
+        r.readSymbols.forEach((sym) => usedSymbols.add(sym));
       });
-    },
-    [],
-  );
+      const availablePool = [
+        ...prev.inputAlphabet,
+        ...prev.auxiliarySymbols,
+        BLANK_SYMBOL,
+      ];
+      const firstFree =
+        availablePool.find((sym) => !usedSymbols.has(sym)) ??
+        availablePool[0] ??
+        BLANK_SYMBOL;
+
+      const newRule: TMRuleBlock = {
+        id: makeUniqueId('regla'),
+        readSymbols: [firstFree],
+        readOthers: false,
+        write: { mode: 'keep' },
+        move: 'D',
+        nextStateId: stateId,
+      };
+
+      return {
+        ...prev,
+        states: prev.states.map((st) =>
+          st.id === stateId ? { ...st, rules: [...st.rules, newRule] } : st,
+        ),
+      };
+    });
+  }, []);
 
   const updateRule = useCallback(
     (
@@ -358,15 +410,109 @@ export function useExerciseProgram(
     });
   }, []);
 
+  const addAuxiliarySymbol = useCallback(
+    (raw: string): string | null => {
+      const formatError = validateSingleCharSymbol(raw);
+      if (formatError) {
+        return formatError;
+      }
+      const symbol = raw.trim();
+      if (program.inputAlphabet.includes(symbol)) {
+        return `El símbolo ${symbol} ya está en Σ.`;
+      }
+      if (program.auxiliarySymbols.includes(symbol)) {
+        return `El auxiliar ${symbol} ya está agregado.`;
+      }
+      setProgram((prev) => ({
+        ...prev,
+        auxiliarySymbols: [...prev.auxiliarySymbols, symbol],
+      }));
+      return null;
+    },
+    [program.auxiliarySymbols, program.inputAlphabet],
+  );
+
+  const removeAuxiliarySymbol = useCallback((symbol: string) => {
+    setProgram((prev) => {
+      if (!prev.auxiliarySymbols.includes(symbol)) {
+        return prev;
+      }
+      const usages = findRulesUsingSymbol(prev.states, symbol);
+      const usageSummary =
+        usages.length > 0
+          ? ` Se quitó de: ${usages
+              .map((u) => `${u.stateName} (regla ${u.ruleIndex})`)
+              .join(', ')}.`
+          : '';
+      setUndoNotice({
+        message: `Quitaste el auxiliar ${symbol}.${usageSummary}`,
+        previousProgram: prev,
+      });
+      return {
+        ...prev,
+        auxiliarySymbols: prev.auxiliarySymbols.filter((s) => s !== symbol),
+        states: stripSymbolFromStates(prev.states, symbol),
+      };
+    });
+  }, []);
+
+  const addInputSymbol = useCallback(
+    (raw: string): string | null => {
+      const formatError = validateSingleCharSymbol(raw);
+      if (formatError) {
+        return formatError;
+      }
+      const symbol = raw.trim();
+      if (program.inputAlphabet.includes(symbol)) {
+        return `El símbolo ${symbol} ya está en Σ.`;
+      }
+      if (program.auxiliarySymbols.includes(symbol)) {
+        return `El símbolo ${symbol} ya está como auxiliar.`;
+      }
+      setProgram((prev) => ({
+        ...prev,
+        inputAlphabet: [...prev.inputAlphabet, symbol],
+      }));
+      return null;
+    },
+    [program.auxiliarySymbols, program.inputAlphabet],
+  );
+
+  const removeInputSymbol = useCallback((symbol: string) => {
+    setProgram((prev) => {
+      if (!prev.inputAlphabet.includes(symbol)) {
+        return prev;
+      }
+      const usages = findRulesUsingSymbol(prev.states, symbol);
+      const usageSummary =
+        usages.length > 0
+          ? ` Se quitó de: ${usages
+              .map((u) => `${u.stateName} (regla ${u.ruleIndex})`)
+              .join(', ')}.`
+          : '';
+      setUndoNotice({
+        message: `Quitaste ${symbol} de Σ.${usageSummary}`,
+        previousProgram: prev,
+      });
+      return {
+        ...prev,
+        inputAlphabet: prev.inputAlphabet.filter((s) => s !== symbol),
+        states: stripSymbolFromStates(prev.states, symbol),
+      };
+    });
+  }, []);
+
   const resetProgramToEmpty = useCallback(() => {
     setProgram((prev) => {
       setUndoNotice({
         message: 'Reiniciaste los bloques a cero.',
         previousProgram: prev,
       });
-      return createDefaultEmptyProgram(sigma);
+      return createDefaultEmptyProgram(
+        exerciseId === 'free-lab' ? prev.inputAlphabet : sigma,
+      );
     });
-  }, [sigma]);
+  }, [exerciseId, sigma]);
 
   const undo = useCallback(() => {
     if (!undoNotice) {
@@ -395,6 +541,10 @@ export function useExerciseProgram(
     addRule,
     updateRule,
     deleteRule,
+    addAuxiliarySymbol,
+    removeAuxiliarySymbol,
+    addInputSymbol,
+    removeInputSymbol,
     resetProgramToEmpty,
     undo,
     dismissUndo,

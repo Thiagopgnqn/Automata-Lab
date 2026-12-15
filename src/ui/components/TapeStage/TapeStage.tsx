@@ -16,6 +16,7 @@ import type {
   TMSnapshot,
 } from '../../../engine/automata/tm/types';
 import { useMascotMood } from '../../hooks/useMascotMood';
+import type { EvaluationFeedback } from '../../hooks/useMascotMood';
 import type { PlaybackSpeed, WritePulse } from '../../hooks/useTMSimulation';
 import type { StateColorScheme } from '../../stateColors';
 import {
@@ -46,6 +47,7 @@ interface TapeStageProps {
   stateNames: string[];
   isCompiled: boolean;
   compileIssues: ValidationIssue[];
+  evaluationFeedback: EvaluationFeedback | null;
   tapeInput: string;
   formattedOutput: string;
   isPlaying: boolean;
@@ -68,6 +70,7 @@ export function TapeStage({
   stateNames,
   isCompiled,
   compileIssues,
+  evaluationFeedback,
   tapeInput,
   formattedOutput,
   isPlaying,
@@ -91,6 +94,7 @@ export function TapeStage({
     cabiSpeaks,
     isCompiled,
     compileIssues,
+    evaluationFeedback,
   });
 
   const [draftInput, setDraftInput] = useState(tapeInput);

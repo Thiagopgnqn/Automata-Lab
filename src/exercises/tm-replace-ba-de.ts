@@ -22,6 +22,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'CFHBAAGDE',
       expectedAccepted: true,
       expectedTapeOutput: 'CFHFGAGHI',
+      ifFails:
+        'Caso de cátedra con ambos reemplazos: revisá que sustituyas tanto BA por FG como DE por HI sin saltear el segundo patrón.',
     },
     {
       id: 'ex1-bba',
@@ -29,6 +31,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'BBA',
       expectedAccepted: true,
       expectedTapeOutput: 'BFG',
+      ifFails:
+        'Dos B seguidas antes de la A: cuando ya viste B y vuelve a venir otra B, seguís teniendo una B fresca lista para formar BA.',
     },
     {
       id: 'ex1-dde',
@@ -36,6 +40,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'DDE',
       expectedAccepted: true,
       expectedTapeOutput: 'DHI',
+      ifFails:
+        'Dos D seguidas antes de la E: si ya viste D y leés otra D, no vuelvas al inicio porque esa nueva D puede empezar DE.',
     },
     {
       id: 'ex1-bde',
@@ -43,6 +49,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'BDE',
       expectedAccepted: true,
       expectedTapeOutput: 'BHI',
+      ifFails:
+        'Cruce B seguido de DE: si estabas esperando A tras ver B y aparece D, no descartes esa D porque arranca DE.',
     },
     {
       id: 'ex1-dba',
@@ -50,6 +58,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'DBA',
       expectedAccepted: true,
       expectedTapeOutput: 'DFG',
+      ifFails:
+        'Cruce D seguido de BA: si estabas esperando E tras ver D y aparece B, pasá a recordar esa B para no perder BA.',
     },
     {
       id: 'ex1-bade',
@@ -57,6 +67,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'BADE',
       expectedAccepted: true,
       expectedTapeOutput: 'FGHI',
+      ifFails:
+        'BA pegado a DE: fijate dónde queda el cabezal después de corregir el primer par para que no se saltee la D siguiente.',
     },
     {
       id: 'ex1-deba',
@@ -64,6 +76,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'DEBA',
       expectedAccepted: true,
       expectedTapeOutput: 'HIFG',
+      ifFails:
+        'DE pegado a BA: después de reescribir HI, el cabezal tiene que avanzar parado sobre el siguiente símbolo sin comerse la B.',
     },
     {
       id: 'ex1-cab',
@@ -71,6 +85,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'CAB',
       expectedAccepted: true,
       expectedTapeOutput: 'CAB',
+      ifFails:
+        'Termina con B suelta antes del blanco ƀ: revisá que el estado que recuerda B también acepte al leer ƀ.',
     },
     {
       id: 'ex1-cad',
@@ -78,6 +94,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'CAD',
       expectedAccepted: true,
       expectedTapeOutput: 'CAD',
+      ifFails:
+        'Termina con D suelta antes del blanco ƀ: asegurate de tener transición hacia un estado final al leer ƀ desde el estado de D.',
     },
     {
       id: 'ex1-no-match',
@@ -85,6 +103,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: 'ACFI',
       expectedAccepted: true,
       expectedTapeOutput: 'ACFI',
+      ifFails:
+        'Sin ninguna coincidencia: todos los demás símbolos tienen que quedar iguales hasta llegar al ƀ final.',
     },
     {
       id: 'ex1-empty',
@@ -92,6 +112,8 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       input: '',
       expectedAccepted: true,
       expectedTapeOutput: '',
+      ifFails:
+        'Entrada vacía (el cabezal arranca directo en ƀ): verificá si q0 acepta cuando lee ƀ de entrada.',
     },
   ],
 };
