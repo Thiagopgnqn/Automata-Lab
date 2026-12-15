@@ -2,7 +2,7 @@ import { BLANK_SYMBOL } from '../../core/types';
 import type { CompileResult, HeadMove, ValidationIssue } from '../../core/types';
 import type { CompiledTM, TMBlockProgram, TMCompiledTransition } from './types';
 
-const VALID_MOVES: ReadonlySet<HeadMove> = new Set(['L', 'R', 'S']);
+const VALID_MOVES: ReadonlySet<HeadMove> = new Set(['I', 'D', 'P']);
 
 /** Formatea una transición de MT según la notación obligatoria "leído; escrito, movimiento". */
 export function formatTransitionLabel(
@@ -170,7 +170,7 @@ export function compileTMProgram(program: TMBlockProgram): CompileResult<Compile
           severity: 'error',
           stateId: state.id,
           ruleId: rule.id,
-          message: `Movimiento inválido en "${stateLabel}": usá L, R o S.`,
+          message: `Movimiento inválido en "${stateLabel}": usá I, D o P.`,
         });
       }
 

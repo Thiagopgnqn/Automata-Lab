@@ -10,7 +10,7 @@ export const BLANK_SYMBOL = 'ƀ' as const;
 export type AutomatonKind = 'tm' | 'dfa' | 'pda' | 'lba';
 
 /** Movimientos válidos del cabezal en una Máquina de Turing. */
-export type HeadMove = 'L' | 'R' | 'S';
+export type HeadMove = 'I' | 'D' | 'P';
 
 /** Severidad de las observaciones producidas al compilar un programa en bloques. */
 export type ValidationSeverity = 'error' | 'warning';

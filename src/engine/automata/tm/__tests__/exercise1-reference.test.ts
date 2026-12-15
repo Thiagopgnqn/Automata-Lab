@@ -28,28 +28,28 @@ function createExercise1ReferenceProgram(): TMBlockProgram {
             id: 'r_q0_otros',
             readSymbols: ['A', 'C', 'E', 'F', 'G', 'H', 'I'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q0',
           },
           {
             id: 'r_q0_b',
             readSymbols: ['B'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q_vio_B',
           },
           {
             id: 'r_q0_d',
             readSymbols: ['D'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q_vio_D',
           },
           {
             id: 'r_q0_blank',
             readSymbols: [BLANK_SYMBOL],
             write: { mode: 'keep' },
-            move: 'S',
+            move: 'P',
             nextStateId: 'q_fin',
           },
         ],
@@ -64,35 +64,35 @@ function createExercise1ReferenceProgram(): TMBlockProgram {
             id: 'r_qb_a',
             readSymbols: ['A'],
             write: { mode: 'fixed', symbol: 'G' },
-            move: 'L',
+            move: 'I',
             nextStateId: 'q_poner_F',
           },
           {
             id: 'r_qb_b',
             readSymbols: ['B'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q_vio_B',
           },
           {
             id: 'r_qb_d',
             readSymbols: ['D'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q_vio_D',
           },
           {
             id: 'r_qb_otros',
             readSymbols: ['C', 'E', 'F', 'G', 'H', 'I'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q0',
           },
           {
             id: 'r_qb_blank',
             readSymbols: [BLANK_SYMBOL],
             write: { mode: 'keep' },
-            move: 'S',
+            move: 'P',
             nextStateId: 'q_fin',
           },
         ],
@@ -107,7 +107,7 @@ function createExercise1ReferenceProgram(): TMBlockProgram {
             id: 'r_qf_b',
             readSymbols: ['B'],
             write: { mode: 'fixed', symbol: 'F' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q0',
           },
         ],
@@ -122,35 +122,35 @@ function createExercise1ReferenceProgram(): TMBlockProgram {
             id: 'r_qd_e',
             readSymbols: ['E'],
             write: { mode: 'fixed', symbol: 'I' },
-            move: 'L',
+            move: 'I',
             nextStateId: 'q_poner_H',
           },
           {
             id: 'r_qd_d',
             readSymbols: ['D'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q_vio_D',
           },
           {
             id: 'r_qd_b',
             readSymbols: ['B'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q_vio_B',
           },
           {
             id: 'r_qd_otros',
             readSymbols: ['A', 'C', 'F', 'G', 'H', 'I'],
             write: { mode: 'keep' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q0',
           },
           {
             id: 'r_qd_blank',
             readSymbols: [BLANK_SYMBOL],
             write: { mode: 'keep' },
-            move: 'S',
+            move: 'P',
             nextStateId: 'q_fin',
           },
         ],
@@ -165,7 +165,7 @@ function createExercise1ReferenceProgram(): TMBlockProgram {
             id: 'r_qh_d',
             readSymbols: ['D'],
             write: { mode: 'fixed', symbol: 'H' },
-            move: 'R',
+            move: 'D',
             nextStateId: 'q0',
           },
         ],
@@ -250,7 +250,7 @@ describe('MT de referencia del Ejercicio 1 (BA → FG y DE → HI)', () => {
       expect(formal.Q).toContain(row.toState);
       expect(formal.gamma).toContain(row.readSymbol);
       expect(formal.gamma).toContain(row.writeSymbol);
-      expect(['L', 'R', 'S']).toContain(row.move);
+      expect(['I', 'D', 'P']).toContain(row.move);
       expect(row.label).toBe(`${row.readSymbol};${row.writeSymbol},${row.move}`);
 
       const key = `${row.fromState}::${row.readSymbol}`;
@@ -259,7 +259,7 @@ describe('MT de referencia del Ejercicio 1 (BA → FG y DE → HI)', () => {
     }
 
     expect(formal.formattedText).toContain('MT = (Q, Σ, Γ, δ, q0, F, ƀ)');
-    expect(formal.formattedText).toContain('δ(q_poner_F, B) = (q0, F, R)');
+    expect(formal.formattedText).toContain('δ(q_poner_F, B) = (q0, F, D)');
   });
 
   it('proyecta el grafo de estados agrupando aristas paralelas con etiquetas legibles', () => {
@@ -280,6 +280,6 @@ describe('MT de referencia del Ejercicio 1 (BA → FG y DE → HI)', () => {
     const putFToQ0 = graph.edges.find(
       (edge) => edge.from === 'q_poner_F' && edge.to === 'q0',
     );
-    expect(putFToQ0?.transitions.map((t) => t.label)).toEqual(['B;F,R']);
+    expect(putFToQ0?.transitions.map((t) => t.label)).toEqual(['B;F,D']);
   });
 });

@@ -5,7 +5,7 @@ import type { TMBlockProgram } from '../types';
 
 describe('Compilador de bloques a MT determinista (compiler.ts)', () => {
   it('expande reglas agrupadas y usa el formato "leído; escrito, movimiento"', () => {
-    expect(formatTransitionLabel('B', 'F', 'R')).toBe('B;F,R');
+    expect(formatTransitionLabel('B', 'F', 'D')).toBe('B;F,D');
 
     const program: TMBlockProgram = {
       inputAlphabet: ['A', 'B', 'C'],
@@ -21,14 +21,14 @@ describe('Compilador de bloques a MT determinista (compiler.ts)', () => {
               id: 'r_keep',
               readSymbols: ['A', 'C'],
               write: { mode: 'keep' },
-              move: 'R',
+              move: 'D',
               nextStateId: 'q0',
             },
             {
               id: 'r_b',
               readSymbols: ['B'],
               write: { mode: 'fixed', symbol: 'F' },
-              move: 'R',
+              move: 'D',
               nextStateId: 'q1',
             },
           ],
@@ -51,9 +51,9 @@ describe('Compilador de bloques a MT determinista (compiler.ts)', () => {
     expect(compiled?.sigma).toEqual(['A', 'B', 'C']);
     expect(compiled?.gamma).toEqual(['A', 'B', 'C', 'X', 'F', BLANK_SYMBOL]);
 
-    expect(compiled?.delta[makeTransitionKey('q0', 'A')].label).toBe('A;A,R');
-    expect(compiled?.delta[makeTransitionKey('q0', 'C')].label).toBe('C;C,R');
-    expect(compiled?.delta[makeTransitionKey('q0', 'B')].label).toBe('B;F,R');
+    expect(compiled?.delta[makeTransitionKey('q0', 'A')].label).toBe('A;A,D');
+    expect(compiled?.delta[makeTransitionKey('q0', 'C')].label).toBe('C;C,D');
+    expect(compiled?.delta[makeTransitionKey('q0', 'B')].label).toBe('B;F,D');
     expect(compiled?.delta[makeTransitionKey('q0', 'B')].sourceRuleBlockId).toBe('r_b');
   });
 
@@ -72,14 +72,14 @@ describe('Compilador de bloques a MT determinista (compiler.ts)', () => {
               id: 'r1',
               readSymbols: ['A', 'B'],
               write: { mode: 'keep' },
-              move: 'R',
+              move: 'D',
               nextStateId: 'q0',
             },
             {
               id: 'r2',
               readSymbols: ['B'],
               write: { mode: 'fixed', symbol: 'A' },
-              move: 'S',
+              move: 'P',
               nextStateId: 'q0',
             },
           ],
@@ -107,7 +107,7 @@ describe('Compilador de bloques a MT determinista (compiler.ts)', () => {
               id: 'r1',
               readSymbols: ['A'],
               write: { mode: 'keep' },
-              move: 'R',
+              move: 'D',
               nextStateId: 'inexistente',
             },
           ],

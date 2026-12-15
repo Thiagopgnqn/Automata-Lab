@@ -21,11 +21,11 @@ import {
 
 function headDelta(move: HeadMove): number {
   switch (move) {
-    case 'L':
+    case 'I':
       return -1;
-    case 'R':
+    case 'D':
       return 1;
-    case 'S':
+    case 'P':
       return 0;
   }
 }

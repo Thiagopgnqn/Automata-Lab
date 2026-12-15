@@ -23,11 +23,11 @@ Sos el asistente de desarrollo de **Automata Lab**. Seguí estas reglas en cada 
 - **Definición formal de Máquina de Turing**:
   `MT = (Q, Σ, Γ, δ, q0, F, ƀ)`
 - **Símbolo de blanco**: mostrá siempre el blanco de cinta con el carácter `ƀ` (U+0180).
-- **Notación de transiciones**: usá el formato `"leído; escrito, movimiento"` — por ejemplo: `B;F,R`.
+- **Notación de transiciones**: usá el formato `"leído; escrito, movimiento"` — por ejemplo: `B;F,D`.
 - **Movimientos válidos del cabezal**:
-  - `L` (izquierda)
-  - `R` (derecha)
-  - `S` (sin movimiento / *stay*)
+  - `I` (izquierda)
+  - `D` (derecha)
+  - `P` (parar)
 
 ## 5. Estética, animaciones y audio
 - **Identidad visual** (inspirada en webs de juegos de palabras):

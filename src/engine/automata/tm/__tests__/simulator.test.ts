@@ -29,14 +29,14 @@ describe('Simulador paso a paso de Máquina de Turing (simulator.ts)', () => {
               id: 'r_a',
               readSymbols: ['A'],
               write: { mode: 'fixed', symbol: 'B' },
-              move: 'R',
+              move: 'D',
               nextStateId: 'q0',
             },
             {
               id: 'r_blank',
               readSymbols: [BLANK_SYMBOL],
               write: { mode: 'keep' },
-              move: 'S',
+              move: 'P',
               nextStateId: 'q_fin',
             },
           ],
@@ -73,7 +73,7 @@ describe('Simulador paso a paso de Máquina de Turing (simulator.ts)', () => {
     expect(getCurrentSnapshot(session).step).toBe(3);
     expect(getCurrentSnapshot(session).stateId).toBe('q_fin');
     expect(getCurrentSnapshot(session).lastAppliedTransition?.label).toBe(
-      `${BLANK_SYMBOL};${BLANK_SYMBOL},S`,
+      `${BLANK_SYMBOL};${BLANK_SYMBOL},P`,
     );
 
     // Rebobinar hasta el paso 1 y verificar restauración exacta de cinta y cabezal
@@ -105,7 +105,7 @@ describe('Simulador paso a paso de Máquina de Turing (simulator.ts)', () => {
               id: 'r_a',
               readSymbols: ['A'],
               write: { mode: 'keep' },
-              move: 'R',
+              move: 'D',
               nextStateId: 'q0',
             },
           ],
@@ -144,7 +144,7 @@ describe('Simulador paso a paso de Máquina de Turing (simulator.ts)', () => {
               id: 'r_loop',
               readSymbols: ['A', BLANK_SYMBOL],
               write: { mode: 'keep' },
-              move: 'R',
+              move: 'D',
               nextStateId: 'q0',
             },
           ],

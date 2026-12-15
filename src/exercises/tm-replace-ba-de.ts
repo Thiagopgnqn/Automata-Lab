@@ -11,7 +11,7 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
   title: 'Ejercicio 1: Sustituir BA → FG y DE → HI',
   statement:
     'Construí una Máquina de Turing determinista sobre Σ = {A, B, C, D, E, F, G, H, I} que recorra la cinta y sustituya cada subcadena "BA" por "FG" y cada subcadena "DE" por "HI".',
-  hint: 'Pensá en estados de memoria: "acabo de ver B" y "acabo de ver D". Si estabas esperando "A" tras ver "B" y aparece "D", no pierdas la "D" porque puede empezar "DE". Cuando completes "BA" o "DE", volvé una celda a la izquierda (L) para reemplazar la primera letra.',
+  hint: 'Pensá en estados de memoria: "acabo de ver B" y "acabo de ver D". Si estabas esperando "A" tras ver "B" y aparece "D", no pierdas la "D" porque puede empezar "DE". Cuando completes "BA" o "DE", volvé una celda a la izquierda (I) para reemplazar la primera letra.',
   sigma: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
   allowAuxiliarySymbols: true,
   defaultTapeInput: 'CFHBAAGDE',

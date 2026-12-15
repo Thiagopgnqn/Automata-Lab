@@ -7,7 +7,7 @@ export const tmWarmupExercise: TMCatalogExercise = {
   title: 'Calentamiento: Invertir A y B',
   statement:
     'Construí una Máquina de Turing sobre Σ = {A, B} que recorra la cinta de izquierda a derecha cambiando cada A por B y cada B por A hasta encontrar el blanco ƀ.',
-  hint: 'Podés resolverlo con 2 estados: uno que recorre y reemplaza A↔B moviéndose a la derecha (R), y un estado final ∈ F al leer ƀ.',
+  hint: 'Podés resolverlo con 2 estados: uno que recorre y reemplaza A↔B moviéndose a la derecha (D), y un estado final ∈ F al leer ƀ.',
   sigma: ['A', 'B'],
   allowAuxiliarySymbols: true,
   defaultTapeInput: 'ABBA',

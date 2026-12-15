@@ -44,7 +44,7 @@ export interface TMCompiledTransition {
   writeSymbol: string;
   move: HeadMove;
   toStateId: string;
-  /** Etiqueta en notación obligatoria "leído; escrito, movimiento" (ej. "B;F,R"). */
+  /** Etiqueta en notación obligatoria "leído; escrito, movimiento" (ej. "B;F,D"). */
   label: string;
   sourceRuleBlockId: string;
 }
