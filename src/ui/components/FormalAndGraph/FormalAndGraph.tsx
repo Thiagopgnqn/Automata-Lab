@@ -725,6 +725,20 @@ export function FormalAndGraph({
           />
         )}
 
+      {!pendingTransition && selection?.kind === 'node' && (
+        <GraphInspector
+          selection={selection}
+          program={program}
+          issues={issues}
+          stateNames={stateNames}
+          onClose={() => setSelection(null)}
+          onRenameState={onUpdateStateName}
+          onToggleInitial={onToggleInitial}
+          onToggleFinal={onToggleFinal}
+          onDeleteState={onDeleteState}
+        />
+      )}
+
       <div className={styles.canvasShell}>
         <div ref={frameRef} className={styles.canvasFrame}>
           <svg
@@ -1041,18 +1055,6 @@ export function FormalAndGraph({
             </button>
           </div>
         </div>
-
-        <GraphInspector
-          selection={selection}
-          program={program}
-          issues={issues}
-          stateNames={stateNames}
-          onClose={() => setSelection(null)}
-          onRenameState={onUpdateStateName}
-          onToggleInitial={onToggleInitial}
-          onToggleFinal={onToggleFinal}
-          onDeleteState={onDeleteState}
-        />
       </div>
 
       <FormalDefinitionPanel

@@ -25,8 +25,8 @@ interface GraphInspectorProps {
 }
 
 /**
- * Panel inspector del nodo seleccionado en el grafo.
- * Las aristas se editan arriba con TransitionPopover en la misma posición de creación.
+ * Panel inspector del nodo seleccionado en el grafo, ubicado arriba del lienzo
+ * en el mismo lugar que el editor de transiciones.
  */
 export function GraphInspector({
   selection,
