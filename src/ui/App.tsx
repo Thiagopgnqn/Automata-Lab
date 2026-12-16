@@ -1,4 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import {
   getMuted,
   playAccept,
@@ -26,9 +27,15 @@ import {
   markFirstVisitTourSeen,
 } from './components/FirstVisitTour/tourStorage';
 import { FormalAndGraph } from './components/FormalAndGraph/FormalAndGraph';
+import { IconClose, IconDownload, IconUndo, IconUpload } from './components/Icons';
 import { TapeStage } from './components/TapeStage/TapeStage';
 import { TopBanner } from './components/TopBanner/TopBanner';
-import { useExerciseProgram } from './hooks/useExerciseProgram';
+import {
+  type EditorSnapshot,
+  loadStoredEditorState,
+  saveStoredEditorState,
+  useExerciseProgram,
+} from './hooks/useExerciseProgram';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import {
   getCabiSpeaks,
@@ -36,9 +43,30 @@ import {
   type EvaluationFeedback,
 } from './hooks/useMascotMood';
 import { useTMSimulation } from './hooks/useTMSimulation';
+import {
+  MAX_MACHINE_FILE_BYTES,
+  createMachineExportPayload,
+  downloadMachineJson,
+  parseAndValidateMachineImport,
+} from './machineTransfer';
 import { buildStateColorMap } from './stateColors';
 
 type WorkspaceTab = 'blocks' | 'graph';
+
+interface CrossExerciseUndoState {
+  previousExerciseId: string;
+  previousTapeInput: string;
+  targetExerciseId: string;
+  previousTargetSnapshot: EditorSnapshot;
+  message: string;
+}
+
+function getDefaultTapeInput(exerciseId: string): string {
+  if (exerciseId === TM_FREE_LAB_PRESET.id) {
+    return TM_FREE_LAB_PRESET.defaultTapeInput;
+  }
+  return getTMExerciseById(exerciseId).defaultTapeInput;
+}
 
 // Hoja de expresiones exclusiva de desarrollo; en producción no se importa ni se empaqueta.
 const DevMascotSheet = import.meta.env.DEV
@@ -67,6 +95,11 @@ export function App() {
     () => !hasSeenFirstVisitTour(),
   );
   const [tourTriggerCount, setTourTriggerCount] = useState<number>(0);
+  const [graphFitSignal, setGraphFitSignal] = useState<number>(0);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [crossImportUndo, setCrossImportUndo] =
+    useState<CrossExerciseUndoState | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const [suiteResult, setSuiteResult] = useState<TMExerciseSuiteResult | null>(
     null,
   );
@@ -141,6 +174,8 @@ export function App() {
   const handleSelectExercise = useCallback(
     (nextId: string) => {
       setSelectedId(nextId);
+      setImportError(null);
+      setCrossImportUndo(null);
       const found = TM_EXERCISES.find((item) => item.id === nextId);
       const defaultInput = found
         ? found.defaultTapeInput
@@ -213,6 +248,110 @@ export function App() {
     setTourOpen(true);
     setTourTriggerCount((count) => count + 1);
   }, []);
+
+  const handleExportMachine = useCallback(() => {
+    setImportError(null);
+    const machineTitle = selectedExercise
+      ? selectedExercise.title
+      : TM_FREE_LAB_PRESET.title;
+    const payload = createMachineExportPayload({
+      name: machineTitle,
+      exerciseId: selectedId,
+      program: editor.program,
+      nodePositions: editor.nodePositions,
+    });
+    downloadMachineJson(payload);
+  }, [editor.nodePositions, editor.program, selectedExercise, selectedId]);
+
+  const handleImportFileChange = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) {
+        return;
+      }
+      if (file.size > MAX_MACHINE_FILE_BYTES) {
+        setImportError(
+          'El archivo es demasiado grande (máximo 256 KB). Revisá que sea una máquina exportada de Automata Lab.',
+        );
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const result = parseAndValidateMachineImport(text, file.size);
+        if (!result.ok) {
+          setImportError(result.error);
+          return;
+        }
+
+        setImportError(null);
+        setSuiteResult(null);
+        setEvaluationFeedback(null);
+
+        const targetId = result.data.exerciseId;
+        if (targetId === selectedId) {
+          setCrossImportUndo(null);
+          editor.importProgramSnapshot(
+            {
+              program: result.data.program,
+              nodePositions: result.data.nodePositions,
+            },
+            `Importaste "${result.data.name}".`,
+          );
+          simulation.reset(simulation.tapeInput);
+          setGraphFitSignal((prev) => prev + 1);
+          return;
+        }
+
+        const targetSigma = getSigmaForExercise(targetId);
+        const previousTargetSnapshot = loadStoredEditorState(
+          targetId,
+          targetSigma,
+        );
+        saveStoredEditorState(
+          targetId,
+          result.data.program,
+          result.data.nodePositions,
+        );
+
+        const targetTitle =
+          targetId === TM_FREE_LAB_PRESET.id
+            ? TM_FREE_LAB_PRESET.title
+            : getTMExerciseById(targetId).title;
+
+        setCrossImportUndo({
+          previousExerciseId: selectedId,
+          previousTapeInput: simulation.tapeInput,
+          targetExerciseId: targetId,
+          previousTargetSnapshot,
+          message: `Importaste "${result.data.name}" y abriste ${targetTitle}.`,
+        });
+        setSelectedId(targetId);
+        simulation.reset(getDefaultTapeInput(targetId));
+        setGraphFitSignal((prev) => prev + 1);
+      } catch {
+        setImportError(
+          'No pudimos leer el archivo seleccionado. Probá exportarlo de nuevo.',
+        );
+      }
+    },
+    [editor, selectedId, simulation],
+  );
+
+  const handleUndoCrossImport = useCallback(() => {
+    if (!crossImportUndo) {
+      return;
+    }
+    saveStoredEditorState(
+      crossImportUndo.targetExerciseId,
+      crossImportUndo.previousTargetSnapshot.program,
+      crossImportUndo.previousTargetSnapshot.nodePositions,
+    );
+    setSelectedId(crossImportUndo.previousExerciseId);
+    simulation.reset(crossImportUndo.previousTapeInput);
+    setCrossImportUndo(null);
+  }, [crossImportUndo, simulation]);
 
   useKeyboardShortcuts({
     onTogglePlay: handleTogglePlay,
@@ -315,34 +454,106 @@ export function App() {
             onExtendLimit={simulation.extendLimit}
           />
 
-          <div
-            className={styles.tabsBar}
-            role="tablist"
-            aria-label="Vistas del autómata"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'blocks'}
-              className={`${styles.tabBtn} ${
-                activeTab === 'blocks' ? styles.tabActive : ''
-              }`}
-              onClick={() => setActiveTab('blocks')}
+          <div className={styles.viewsToolbar}>
+            <div
+              className={styles.tabsBar}
+              role="tablist"
+              aria-label="Vistas del autómata"
             >
-              1. Bloques
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'graph'}
-              className={`${styles.tabBtn} ${
-                activeTab === 'graph' ? styles.tabActive : ''
-              }`}
-              onClick={() => setActiveTab('graph')}
-            >
-              2. Grafo y MT formal
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'blocks'}
+                className={`${styles.tabBtn} ${
+                  activeTab === 'blocks' ? styles.tabActive : ''
+                }`}
+                onClick={() => setActiveTab('blocks')}
+              >
+                1. Bloques
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'graph'}
+                className={`${styles.tabBtn} ${
+                  activeTab === 'graph' ? styles.tabActive : ''
+                }`}
+                onClick={() => setActiveTab('graph')}
+              >
+                2. Grafo y MT formal
+              </button>
+            </div>
+
+            <div className={styles.transferBar}>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".json,application/json"
+                className={styles.hiddenFileInput}
+                aria-label="Seleccionar archivo JSON de máquina"
+                onChange={(event) => {
+                  void handleImportFileChange(event);
+                }}
+              />
+              <button
+                type="button"
+                className={styles.transferBtn}
+                onClick={handleExportMachine}
+              >
+                <IconDownload width={16} height={16} />
+                <span>Exportar máquina</span>
+              </button>
+              <button
+                type="button"
+                className={styles.transferBtn}
+                onClick={() => {
+                  setImportError(null);
+                  importInputRef.current?.click();
+                }}
+              >
+                <IconUpload width={16} height={16} />
+                <span>Importar máquina</span>
+              </button>
+            </div>
           </div>
+
+          {importError && (
+            <div className={styles.importErrorBanner} role="alert">
+              <span>{importError}</span>
+              <button
+                type="button"
+                className={styles.bannerCloseBtn}
+                aria-label="Cerrar error de importación"
+                onClick={() => setImportError(null)}
+              >
+                <IconClose width={15} height={15} />
+              </button>
+            </div>
+          )}
+
+          {crossImportUndo && (
+            <div className={styles.crossUndoBanner} role="status" aria-live="polite">
+              <span>{crossImportUndo.message}</span>
+              <div className={styles.crossUndoActions}>
+                <button
+                  type="button"
+                  className={styles.crossUndoBtn}
+                  onClick={handleUndoCrossImport}
+                >
+                  <IconUndo width={15} height={15} />
+                  <span>Deshacer</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.bannerCloseBtnDark}
+                  aria-label="Cerrar aviso"
+                  onClick={() => setCrossImportUndo(null)}
+                >
+                  <IconClose width={15} height={15} />
+                </button>
+              </div>
+            </div>
+          )}
 
           {activeTab === 'blocks' ? (
             <BlockEditor
@@ -376,6 +587,7 @@ export function App() {
               stateColors={stateColors}
               activeStateId={activeStateId}
               activeTransition={activeTransition}
+              graphFitSignal={graphFitSignal}
               undoNotice={editor.undoNotice}
               canUndo={editor.canUndo}
               canRedo={editor.canRedo}

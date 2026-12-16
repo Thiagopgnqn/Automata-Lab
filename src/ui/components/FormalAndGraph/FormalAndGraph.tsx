@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  PointerEvent as ReactPointerEvent,
-  WheelEvent as ReactWheelEvent,
-} from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type {
   CompiledTM,
   TMBlockProgram,
@@ -63,6 +60,7 @@ interface FormalAndGraphProps {
   stateColors: Record<string, StateColorScheme>;
   activeStateId: string | null;
   activeTransition: TMCompiledTransition | null;
+  graphFitSignal?: number;
   undoNotice: UndoNotice | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -101,6 +99,7 @@ export function FormalAndGraph({
   stateColors,
   activeStateId,
   activeTransition,
+  graphFitSignal = 0,
   undoNotice,
   canUndo,
   canRedo,
@@ -150,7 +149,14 @@ export function FormalAndGraph({
     moved: boolean;
   } | null>(null);
   const activePointersRef = useRef<Map<number, NodePosition>>(new Map());
-  const pinchRef = useRef<{ dist: number; scale: number } | null>(null);
+  const pinchRef = useRef<{
+    dist: number;
+    scale: number;
+    originX: number;
+    originY: number;
+    midX: number;
+    midY: number;
+  } | null>(null);
   const hasAutoFittedRef = useRef<boolean>(false);
 
   const availableGamma = useMemo(
@@ -207,13 +213,59 @@ export function FormalAndGraph({
     [graph.bounds],
   );
 
-  // Encuadra automáticamente la primera vez que se abre la pestaña.
+  // Encuadra automáticamente la primera vez que se abre la pestaña o cuando se importa una máquina.
   useEffect(() => {
     if (!hasAutoFittedRef.current) {
       hasAutoFittedRef.current = true;
       fitGraphToViewport(graph.bounds);
     }
   }, [fitGraphToViewport, graph.bounds]);
+
+  useEffect(() => {
+    if (graphFitSignal > 0) {
+      fitGraphToViewport(graph.bounds);
+    }
+  }, [graphFitSignal, fitGraphToViewport, graph.bounds]);
+
+  // Escuchadores nativos no pasivos sobre el lienzo para evitar scroll de página al hacer zoom/pinch.
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) {
+      return;
+    }
+
+    const handleNativeWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const factor = event.deltaY < 0 ? 1.1 : 0.9;
+      const rect = frame.getBoundingClientRect();
+      const mx = event.clientX - rect.left;
+      const my = event.clientY - rect.top;
+
+      setTransform((prev) => {
+        const nextScale = Math.min(2.2, Math.max(0.25, prev.scale * factor));
+        const scaleRatio = nextScale / prev.scale;
+        return {
+          scale: nextScale,
+          x: Math.round(mx - (mx - prev.x) * scaleRatio),
+          y: Math.round(my - (my - prev.y) * scaleRatio),
+        };
+      });
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length >= 2) {
+        event.preventDefault();
+      }
+    };
+
+    frame.addEventListener('wheel', handleNativeWheel, { passive: false });
+    frame.addEventListener('touchmove', handleTouchMove, { passive: false });
+    return () => {
+      frame.removeEventListener('wheel', handleNativeWheel);
+      frame.removeEventListener('touchmove', handleTouchMove);
+    };
+  }, []);
 
   const handleReacomodar = useCallback(() => {
     onClearNodePositions();
@@ -259,8 +311,21 @@ export function FormalAndGraph({
     if (activePointersRef.current.size === 2) {
       const pts = Array.from(activePointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      pinchRef.current = { dist, scale: transform.scale };
+      const rect = frameRef.current?.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0);
+      const midY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0);
+      pinchRef.current = {
+        dist,
+        scale: transform.scale,
+        originX: transform.x,
+        originY: transform.y,
+        midX,
+        midY,
+      };
       panStartRef.current = null;
+      nodeDragRef.current = null;
+      setDraggingNodeId(null);
+      setIsPanning(false);
       return;
     }
 
@@ -302,8 +367,17 @@ export function FormalAndGraph({
       const pts = Array.from(activePointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const ratio = dist / (pinchRef.current.dist || 1);
-      const nextScale = Math.min(2.2, Math.max(0.35, pinchRef.current.scale * ratio));
-      setTransform((prev) => ({ ...prev, scale: nextScale }));
+      const rect = frameRef.current?.getBoundingClientRect();
+      const currMidX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0);
+      const currMidY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0);
+      const pinch = pinchRef.current;
+      const nextScale = Math.min(2.2, Math.max(0.25, pinch.scale * ratio));
+      const scaleRatio = nextScale / (pinch.scale || 1);
+      setTransform({
+        scale: nextScale,
+        x: Math.round(currMidX - (pinch.midX - pinch.originX) * scaleRatio),
+        y: Math.round(currMidY - (pinch.midY - pinch.originY) * scaleRatio),
+      });
       return;
     }
 
@@ -348,33 +422,12 @@ export function FormalAndGraph({
     setIsPanning(false);
   };
 
-  const handleWheel = (event: ReactWheelEvent<SVGSVGElement>) => {
-    event.preventDefault();
-    const factor = event.deltaY < 0 ? 1.1 : 0.9;
-    const frame = frameRef.current;
-    if (!frame) {
-      return;
-    }
-    const rect = frame.getBoundingClientRect();
-    const mx = event.clientX - rect.left;
-    const my = event.clientY - rect.top;
-
-    setTransform((prev) => {
-      const nextScale = Math.min(2.2, Math.max(0.35, prev.scale * factor));
-      const scaleRatio = nextScale / prev.scale;
-      return {
-        scale: nextScale,
-        x: Math.round(mx - (mx - prev.x) * scaleRatio),
-        y: Math.round(my - (my - prev.y) * scaleRatio),
-      };
-    });
-  };
-
   const handleNodeClickOrAction = (stateId: string) => {
     if (toolMode === 'add-edge') {
       if (!edgeOriginId) {
         setEdgeOriginId(stateId);
       } else {
+        setSelection(null);
         setPendingTransition({
           fromStateId: edgeOriginId,
           toStateId: stateId,
@@ -383,7 +436,28 @@ export function FormalAndGraph({
       }
       return;
     }
+    setPendingTransition(null);
     setSelection({ kind: 'node', stateId });
+  };
+
+  const handleAddRuleOnEdge = (fromStateId: string, toStateId: string) => {
+    const fromState = program.states.find((st) => st.id === fromStateId);
+    const used = new Set<string>();
+    fromState?.rules.forEach((rule) => {
+      rule.readSymbols.forEach((sym) => used.add(sym));
+    });
+    const firstFree =
+      availableGamma.find((sym) => !used.has(sym)) ??
+      availableGamma[0] ??
+      BLANK_SYMBOL;
+
+    onAddCustomRule(fromStateId, {
+      readSymbols: [firstFree],
+      readOthers: false,
+      write: { mode: 'keep' },
+      move: 'D',
+      nextStateId: toStateId,
+    });
   };
 
   const handleConfirmTransition = (payload: {
@@ -418,6 +492,21 @@ export function FormalAndGraph({
     program.states.find((s) => s.id === pendingTransition?.toStateId)?.name ??
     pendingTransition?.toStateId ??
     '';
+
+  const editingEdgeFrom =
+    selection?.kind === 'edge'
+      ? program.states.find((st) => st.id === selection.fromStateId) ?? null
+      : null;
+  const editingEdgeTo =
+    selection?.kind === 'edge'
+      ? program.states.find((st) => st.id === selection.toStateId) ?? null
+      : null;
+  const editingEdgeRules =
+    selection?.kind === 'edge' && editingEdgeFrom && editingEdgeTo
+      ? editingEdgeFrom.rules.filter(
+          (rule) => rule.nextStateId === editingEdgeTo.id,
+        )
+      : [];
 
   const activeEdgeId = activeTransition
     ? `${activeTransition.fromStateId}->${activeTransition.toStateId}`
@@ -585,6 +674,7 @@ export function FormalAndGraph({
 
       {pendingTransition && (
         <TransitionPopover
+          mode="create"
           fromLabel={pendingFromLabel}
           toLabel={pendingToLabel}
           availableGamma={availableGamma}
@@ -592,6 +682,30 @@ export function FormalAndGraph({
           onCancel={() => setPendingTransition(null)}
         />
       )}
+
+      {!pendingTransition &&
+        selection?.kind === 'edge' &&
+        editingEdgeFrom &&
+        editingEdgeTo && (
+          <TransitionPopover
+            mode="edit"
+            fromStateId={editingEdgeFrom.id}
+            toStateId={editingEdgeTo.id}
+            fromLabel={editingEdgeFrom.name.trim() || editingEdgeFrom.id}
+            toLabel={editingEdgeTo.name.trim() || editingEdgeTo.id}
+            rules={editingEdgeRules}
+            issues={issues}
+            stateNames={stateNames}
+            availableGamma={availableGamma}
+            onUpdateRule={onUpdateRule}
+            onDeleteRule={onDeleteRule}
+            onDeleteEdgeRules={onDeleteEdgeRules}
+            onAddRuleOnEdge={() =>
+              handleAddRuleOnEdge(editingEdgeFrom.id, editingEdgeTo.id)
+            }
+            onClose={() => setSelection(null)}
+          />
+        )}
 
       <div className={styles.canvasShell}>
         <div ref={frameRef} className={styles.canvasFrame}>
@@ -609,7 +723,6 @@ export function FormalAndGraph({
             onPointerMove={handleCanvasPointerMove}
             onPointerUp={handleCanvasPointerUp}
             onPointerCancel={handleCanvasPointerUp}
-            onWheel={handleWheel}
           >
             <defs>
               <marker
@@ -693,6 +806,7 @@ export function FormalAndGraph({
                     }`}
                     onClick={(event) => {
                       event.stopPropagation();
+                      setPendingTransition(null);
                       setSelection({
                         kind: 'edge',
                         fromStateId: edge.from,
@@ -702,6 +816,7 @@ export function FormalAndGraph({
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
+                        setPendingTransition(null);
                         setSelection({
                           kind: 'edge',
                           fromStateId: edge.from,
@@ -717,9 +832,10 @@ export function FormalAndGraph({
                       }
                     }}
                   >
-                    <path d={edge.pathD} className={styles.edgeHit} />
+                    <path d={edge.pathD} fill="none" className={styles.edgeHit} />
                     <path
                       d={edge.pathD}
+                      fill="none"
                       className={`${styles.edgePath} ${
                         isEdgeActive ? styles.edgePathActive : ''
                       } ${edge.hasError ? styles.edgePathError : ''}`}
@@ -899,7 +1015,7 @@ export function FormalAndGraph({
               onClick={() =>
                 setTransform((prev) => ({
                   ...prev,
-                  scale: Math.max(0.35, prev.scale / 1.18),
+                  scale: Math.max(0.25, prev.scale / 1.18),
                 }))
               }
             >
@@ -912,16 +1028,12 @@ export function FormalAndGraph({
           selection={selection}
           program={program}
           issues={issues}
-          availableGamma={availableGamma}
           stateNames={stateNames}
           onClose={() => setSelection(null)}
           onRenameState={onUpdateStateName}
           onToggleInitial={onToggleInitial}
           onToggleFinal={onToggleFinal}
           onDeleteState={onDeleteState}
-          onUpdateRule={onUpdateRule}
-          onDeleteRule={onDeleteRule}
-          onDeleteEdgeRules={onDeleteEdgeRules}
         />
       </div>
 
@@ -929,14 +1041,10 @@ export function FormalAndGraph({
         compiled={compiled}
         activeTransition={activeTransition}
         onExportSvg={() => {
-          if (svgRef.current) {
-            downloadGraphSvg(svgRef.current, graph.bounds);
-          }
+          downloadGraphSvg(graph, stateColors);
         }}
         onExportPng={() => {
-          if (svgRef.current) {
-            void downloadGraphPng(svgRef.current, graph.bounds);
-          }
+          void downloadGraphPng(graph, stateColors);
         }}
       />
     </section>

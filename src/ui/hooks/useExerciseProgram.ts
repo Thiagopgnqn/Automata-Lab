@@ -43,7 +43,7 @@ export interface UndoNotice {
   message: string;
 }
 
-interface EditorSnapshot {
+export interface EditorSnapshot {
   program: TMBlockProgram;
   nodePositions: NodePositionsMap;
 }
@@ -110,7 +110,7 @@ function sanitizeNodePositions(raw: unknown): NodePositionsMap {
   return clean;
 }
 
-function loadStoredEditorState(
+export function loadStoredEditorState(
   exerciseId: string,
   sigma: string[],
 ): EditorSnapshot {
@@ -148,7 +148,7 @@ function loadStoredEditorState(
   }
 }
 
-function saveStoredEditorState(
+export function saveStoredEditorState(
   exerciseId: string,
   program: TMBlockProgram,
   nodePositions: NodePositionsMap,
@@ -260,6 +260,7 @@ export interface UseExerciseProgramResult {
   removeAuxiliarySymbol: (symbol: string) => void;
   addInputSymbol: (raw: string) => string | null;
   removeInputSymbol: (symbol: string) => void;
+  importProgramSnapshot: (snapshot: EditorSnapshot, noticeMessage: string) => void;
   resetProgramToEmpty: () => void;
   undo: () => void;
   redo: () => void;
@@ -681,6 +682,14 @@ export function useExerciseProgram(
     [commitChange],
   );
 
+  const importProgramSnapshot = useCallback(
+    (snapshot: EditorSnapshot, noticeMessage: string) => {
+      commitChange(() => snapshot, noticeMessage);
+      setDebouncedProgram(snapshot.program);
+    },
+    [commitChange],
+  );
+
   const resetProgramToEmpty = useCallback(() => {
     commitChange(
       (curr) => ({
@@ -756,6 +765,7 @@ export function useExerciseProgram(
     removeAuxiliarySymbol,
     addInputSymbol,
     removeInputSymbol,
+    importProgramSnapshot,
     resetProgramToEmpty,
     undo,
     redo,

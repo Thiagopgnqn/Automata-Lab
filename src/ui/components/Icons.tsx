@@ -264,3 +264,13 @@ export function IconExternalLink(props: IconProps) {
     </svg>
   );
 }
+
+export function IconUpload(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <path d="M12 16V5" />
+      <polyline points="7 10 12 5 17 10" />
+      <line x1="4" y1="20" x2="20" y2="20" />
+    </svg>
+  );
+}

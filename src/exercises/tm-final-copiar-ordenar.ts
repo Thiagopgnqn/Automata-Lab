@@ -10,8 +10,8 @@ export const tmFinalCopiarOrdenarExercise: TMCatalogExercise = {
   difficulty: 'desafio',
   title: 'Ejercicio 2 (final): copiar ordenado o reemplazar',
   statement:
-    'La cadena de entrada es una palabra w formada por 1 y 2, seguida de un asterisco: w*. Si el último símbolo de w es 1, copiá w a la derecha del asterisco, pero ordenada de forma ascendente. Si el último símbolo de w es 2, cambiá todos los 1 de w por A.',
-  hint: 'Primero viajá hasta * y mirá un paso a la izquierda para saber si el último símbolo de w es 1, 2 o si no hay dígitos. Si vas a copiar ordenado o a marcar símbolos procesados, podés sumar símbolos auxiliares desde el panel.',
+    'La cadena de entrada es una palabra w no vacía (tiene al menos un símbolo) formada por 1 y 2, seguida de un asterisco: w*. Si el último símbolo de w es 1, copiá w a la derecha del asterisco, pero ordenada de forma ascendente. Si el último símbolo de w es 2, cambiá todos los 1 de w por A.',
+  hint: 'Primero viajá hasta * y mirá un paso a la izquierda para saber si el último símbolo de w es 1 o 2. Si vas a copiar ordenado o a marcar símbolos procesados, podés sumar símbolos auxiliares desde el panel.',
   sigma: ['1', '2', '*'],
   allowAuxiliarySymbols: true,
   defaultTapeInput: '121*',
@@ -111,15 +111,6 @@ export const tmFinalCopiarOrdenarExercise: TMCatalogExercise = {
       expectedTapeOutput: '211*112',
       ifFails:
         'Dos 1 al final y un 2 al principio: revisá que el 2 quede después de todos los 1.',
-    },
-    {
-      id: 'ex2-only-star',
-      label: 'Sin dígitos antes de *: ƀ*ƀ → ƀ*ƀ',
-      input: '*',
-      expectedAccepted: true,
-      expectedTapeOutput: '*',
-      ifFails:
-        'Sin dígitos no hay último símbolo: la dejamos igual (supuesto; confirmalo con el enunciado original).',
     },
   ],
 };

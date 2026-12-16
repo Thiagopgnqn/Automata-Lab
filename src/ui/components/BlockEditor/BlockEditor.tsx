@@ -24,7 +24,7 @@ interface BlockEditorProps {
   undoNotice: UndoNotice | null;
   canUndo: boolean;
   canRedo: boolean;
-  onAddState: () => void;
+  onAddState: () => string;
   onUpdateStateName: (stateId: string, name: string) => void;
   onToggleInitial: (stateId: string) => void;
   onToggleFinal: (stateId: string) => void;
@@ -68,7 +68,9 @@ export function BlockEditor({
   onRedo,
   onDismissUndo,
 }: BlockEditorProps) {
-  const ruleRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const stateBlockRefs = useRef<Record<string, HTMLElement | null>>({});
+  const stateNameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const pendingFocusStateIdRef = useRef<string | null>(null);
 
   // Símbolos disponibles de Γ del ejercicio activo (Σ + auxiliares + ƀ).
   const availableGamma = Array.from(
@@ -81,23 +83,37 @@ export function BlockEditor({
   const stateNames = program.states.map((s) => s.name.trim()).filter(Boolean);
   const stateIdsSet = new Set(program.states.map((s) => s.id));
 
-  // Scroll suave hacia la pieza de regla aplicada durante la simulación.
+  // Al crear un estado nuevo, lo desplazamos a la vista y enfocamos su nombre para editarlo.
   useEffect(() => {
-    if (!activeRuleBlockId) {
+    const targetId = pendingFocusStateIdRef.current;
+    if (!targetId) {
       return;
     }
-    const el = ruleRefs.current[activeRuleBlockId];
-    if (!el || typeof el.scrollIntoView !== 'function') {
+    const blockEl = stateBlockRefs.current[targetId];
+    const inputEl = stateNameInputRefs.current[targetId];
+    if (!blockEl && !inputEl) {
       return;
     }
+    pendingFocusStateIdRef.current = null;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({
-      behavior: prefersReduced ? 'auto' : 'smooth',
-      block: 'nearest',
-    });
-  }, [activeRuleBlockId]);
+    if (blockEl && typeof blockEl.scrollIntoView === 'function') {
+      blockEl.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    }
+    if (inputEl) {
+      inputEl.focus({ preventScroll: true });
+      inputEl.select();
+    }
+  }, [program.states]);
+
+  const handleCreateState = () => {
+    const createdId = onAddState();
+    pendingFocusStateIdRef.current = createdId;
+  };
 
   const globalIssues = issues.filter((issue) => !issue.stateId);
 
@@ -108,7 +124,7 @@ export function BlockEditor({
           <button
             type="button"
             className={styles.primaryActionBtn}
-            onClick={onAddState}
+            onClick={handleCreateState}
           >
             <IconPlus width={17} height={17} />
             <span>Nuevo estado</span>
@@ -195,6 +211,9 @@ export function BlockEditor({
           return (
             <article
               key={state.id}
+              ref={(el) => {
+                stateBlockRefs.current[state.id] = el;
+              }}
               className={`${styles.stateBlock} ${
                 isCurrentState ? styles.stateBlockActive : ''
               }`}
@@ -211,6 +230,9 @@ export function BlockEditor({
               >
                 <div className={styles.stateNameWrap}>
                   <input
+                    ref={(el) => {
+                      stateNameInputRefs.current[state.id] = el;
+                    }}
                     type="text"
                     className={styles.stateNameInput}
                     value={state.name}
@@ -299,9 +321,6 @@ export function BlockEditor({
                     return (
                       <div
                         key={rule.id}
-                        ref={(el) => {
-                          ruleRefs.current[rule.id] = el;
-                        }}
                         data-rule-id={rule.id}
                         data-rule-active={isActiveRule ? 'true' : 'false'}
                         className={`${styles.rulePiece} ${
@@ -451,6 +470,17 @@ export function BlockEditor({
             </article>
           );
         })}
+      </div>
+
+      <div className={styles.statesListFooter}>
+        <button
+          type="button"
+          className={styles.primaryActionBtn}
+          onClick={handleCreateState}
+        >
+          <IconPlus width={17} height={17} />
+          <span>Nuevo estado</span>
+        </button>
       </div>
     </section>
   );

@@ -144,6 +144,7 @@
   height: 100%;
   display: block;
   user-select: none;
+  touch-action: none;
 }
 
 .svgGrab {
@@ -340,6 +341,21 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+.dialogEditFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.dialogEditLeft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .primaryBtn,
