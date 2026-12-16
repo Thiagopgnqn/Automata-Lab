@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatTapeWithBlanks } from '../../../engine/automata/tm/tape';
 import type {
@@ -33,7 +33,6 @@ interface ExerciseSidebarProps {
   isCompiled: boolean;
   suiteResult: TMExerciseSuiteResult | null;
   undoNotice: UndoNotice | null;
-  onSelectExercise: (id: string) => void;
   onLoadTestCase: (input: string) => void;
   onRunSuite: () => void;
   onAddAuxSymbol: (raw: string) => string | null;
@@ -173,7 +172,6 @@ export function ExerciseSidebar({
   isCompiled,
   suiteResult,
   undoNotice,
-  onSelectExercise,
   onLoadTestCase,
   onRunSuite,
   onAddAuxSymbol,
@@ -192,10 +190,15 @@ export function ExerciseSidebar({
     {},
   );
 
-  const selectId = useId();
   const bodyId = useId();
   const auxInputId = useId();
   const sigmaInputId = useId();
+
+  useEffect(() => {
+    setExpandedDiagIds({});
+    setAuxError(null);
+    setSigmaError(null);
+  }, [selectedId]);
 
   const selectedExercise =
     exercises.find((item) => item.id === selectedId) ?? null;
@@ -253,7 +256,7 @@ export function ExerciseSidebar({
           aria-controls={bodyId}
           onClick={() => setMobileOpen((open) => !open)}
         >
-          <span>{mobileOpen ? 'Ocultar' : 'Desafío'}</span>
+          <span>{mobileOpen ? 'Ocultar' : 'Consigna y casos'}</span>
           <IconChevronDown
             width={16}
             height={16}
@@ -269,30 +272,6 @@ export function ExerciseSidebar({
         className={`${styles.body} ${mobileOpen ? styles.bodyOpen : ''}`}
       >
         <div className={styles.challengeSection}>
-          <div className={styles.fieldGroup}>
-            <label htmlFor={selectId} className={styles.fieldLabel}>
-              Desafío
-            </label>
-            <select
-              id={selectId}
-              className={styles.select}
-              value={selectedId}
-              onChange={(event) => {
-                setExpandedDiagIds({});
-                setAuxError(null);
-                setSigmaError(null);
-                onSelectExercise(event.target.value);
-              }}
-            >
-              {exercises.map((exercise) => (
-                <option key={exercise.id} value={exercise.id}>
-                  {exercise.title}
-                </option>
-              ))}
-              <option value={freeLabPreset.id}>{freeLabPreset.title}</option>
-            </select>
-          </div>
-
           <section aria-label="Enunciado">
             <h2 className={styles.sectionHeading}>Qué tenés que lograr</h2>
             <p className={styles.statement}>

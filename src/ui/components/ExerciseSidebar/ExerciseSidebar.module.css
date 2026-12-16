@@ -81,30 +81,6 @@
   min-width: 0;
 }
 
-.fieldGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.fieldLabel {
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--text-bone-muted);
-}
-
-.select {
-  width: 100%;
-  min-height: 42px;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-ctrl);
-  border: 0;
-  background-color: var(--bg-sidebar-elevated);
-  color: var(--text-bone);
-  font-size: 0.94rem;
-  font-weight: 700;
-}
-
 .sectionHeading {
   margin: 0 0 0.3rem;
   font-family: var(--font-display);

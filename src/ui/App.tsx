@@ -20,6 +20,7 @@ import {
 } from '../exercises';
 import styles from './App.module.css';
 import { BlockEditor } from './components/BlockEditor/BlockEditor';
+import { ExercisePicker } from './components/ExercisePicker/ExercisePicker';
 import { ExerciseSidebar } from './components/ExerciseSidebar/ExerciseSidebar';
 import { FirstVisitTour } from './components/FirstVisitTour/FirstVisitTour';
 import {
@@ -397,6 +398,13 @@ export function App() {
         onOpenTour={handleReopenTour}
       />
 
+      <ExercisePicker
+        exercises={TM_EXERCISES}
+        freeLabPreset={TM_FREE_LAB_PRESET}
+        selectedId={selectedId}
+        onSelectExercise={handleSelectExercise}
+      />
+
       <div className={styles.workspace}>
         <ExerciseSidebar
           exercises={TM_EXERCISES}
@@ -414,7 +422,6 @@ export function App() {
           isCompiled={Boolean(editor.compiled)}
           suiteResult={suiteResult}
           undoNotice={editor.undoNotice}
-          onSelectExercise={handleSelectExercise}
           onLoadTestCase={handleLoadTestCase}
           onRunSuite={handleRunSuite}
           onAddAuxSymbol={editor.addAuxiliarySymbol}
