@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { BLANK_SYMBOL } from '../../../engine/core/types';
 import { IconClose } from '../Icons';
+import { MonoText } from '../MonoText';
 import styles from './BlockEditor.module.css';
 
 interface SymbolPickerPopoverProps {
@@ -8,6 +10,7 @@ interface SymbolPickerPopoverProps {
   selectedSymbols: string[];
   readOthers: boolean;
   onChange: (nextSymbols: string[], nextReadOthers: boolean) => void;
+  onAddAuxSymbol?: (raw: string) => string | null;
 }
 
 function formatTriggerSummary(
@@ -35,9 +38,13 @@ export function SymbolPickerPopover({
   selectedSymbols,
   readOthers,
   onChange,
+  onAddAuxSymbol,
 }: SymbolPickerPopoverProps) {
   const [open, setOpen] = useState(false);
+  const [auxDraft, setAuxDraft] = useState('');
+  const [auxError, setAuxError] = useState<string | null>(null);
   const popoverId = useId();
+  const auxInputId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -93,6 +100,24 @@ export function SymbolPickerPopover({
     }
   };
 
+  const handleInlineAuxSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!onAddAuxSymbol) {
+      return;
+    }
+    const sym = auxDraft.trim();
+    const err = onAddAuxSymbol(auxDraft);
+    if (err) {
+      setAuxError(err);
+      return;
+    }
+    setAuxError(null);
+    setAuxDraft('');
+    if (!readOthers && sym && !selectedSymbols.includes(sym)) {
+      onChange([...selectedSymbols, sym], false);
+    }
+  };
+
   const summary = formatTriggerSummary(selectedSymbols, readOthers);
 
   return (
@@ -112,7 +137,10 @@ export function SymbolPickerPopover({
               ? selectedSymbols.join(', ')
               : 'ninguno seleccionado'
         }`}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          setAuxError(null);
+          setOpen((prev) => !prev);
+        }}
       >
         {summary}
       </button>
@@ -166,6 +194,41 @@ export function SymbolPickerPopover({
               );
             })}
           </div>
+
+          {onAddAuxSymbol && (
+            <div className={styles.inlineAuxWrap}>
+              <label htmlFor={auxInputId} className={styles.inlineAuxLabel}>
+                Sumar auxiliar
+              </label>
+              <form className={styles.inlineAuxForm} onSubmit={handleInlineAuxSubmit}>
+                <input
+                  id={auxInputId}
+                  type="text"
+                  maxLength={2}
+                  className={styles.inlineAuxInput}
+                  placeholder="X"
+                  aria-label="Sumar símbolo auxiliar"
+                  value={auxDraft}
+                  onChange={(event) => {
+                    setAuxDraft(event.target.value);
+                    if (auxError) {
+                      setAuxError(null);
+                    }
+                  }}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <button type="submit" className={styles.inlineAuxBtn}>
+                  Agregar
+                </button>
+              </form>
+              {auxError && (
+                <p className={styles.inlineAuxError} role="alert">
+                  <MonoText text={auxError} />
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

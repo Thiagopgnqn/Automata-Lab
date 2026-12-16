@@ -542,6 +542,64 @@
   color: #1f1e1c;
 }
 
+.inlineAuxWrap {
+  margin-top: 0.15rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-sidebar);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.inlineAuxLabel {
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--text-bone-muted);
+}
+
+.inlineAuxForm {
+  display: flex;
+  gap: 0.35rem;
+  align-items: stretch;
+}
+
+.inlineAuxInput {
+  width: 54px;
+  min-height: 34px;
+  padding: 0.2rem 0.4rem;
+  border: 2px solid #595249;
+  border-radius: 4px;
+  background-color: #171614;
+  color: var(--text-bone);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.inlineAuxBtn {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--accent-tm);
+  color: #1f1e1c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.inlineAuxBtn:hover {
+  background-color: #ea6f4b;
+}
+
+.inlineAuxError {
+  margin: 0;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: #ffb0a8;
+}
+
 @media (min-width: 768px) {
   .stateHeader {
     padding: 0.7rem 1rem;

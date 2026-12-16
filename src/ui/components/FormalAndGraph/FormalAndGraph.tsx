@@ -15,6 +15,7 @@ import type {
   UndoNotice,
 } from '../../hooks/useExerciseProgram';
 import type { StateColorScheme } from '../../stateColors';
+import { AuxSymbolsPopover } from '../AuxSymbolsPopover/AuxSymbolsPopover';
 import {
   IconClose,
   IconEdgeAdd,
@@ -61,6 +62,7 @@ interface FormalAndGraphProps {
   activeStateId: string | null;
   activeTransition: TMCompiledTransition | null;
   graphFitSignal?: number;
+  allowAuxiliarySymbols: boolean;
   undoNotice: UndoNotice | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -82,6 +84,8 @@ interface FormalAndGraphProps {
   onDeleteEdgeRules: (fromStateId: string, toStateId: string) => void;
   onSetNodePosition: (stateId: string, pos: NodePosition) => void;
   onClearNodePositions: () => void;
+  onAddAuxSymbol: (raw: string) => string | null;
+  onRemoveAuxSymbol: (symbol: string) => void;
   onUndo: () => void;
   onRedo: () => void;
   onDismissUndo: () => void;
@@ -100,6 +104,7 @@ export function FormalAndGraph({
   activeStateId,
   activeTransition,
   graphFitSignal = 0,
+  allowAuxiliarySymbols,
   undoNotice,
   canUndo,
   canRedo,
@@ -114,6 +119,8 @@ export function FormalAndGraph({
   onDeleteEdgeRules,
   onSetNodePosition,
   onClearNodePositions,
+  onAddAuxSymbol,
+  onRemoveAuxSymbol,
   onUndo,
   onRedo,
   onDismissUndo,
@@ -584,6 +591,15 @@ export function FormalAndGraph({
         </div>
 
         <div className={styles.toolGroup}>
+          {allowAuxiliarySymbols && (
+            <AuxSymbolsPopover
+              auxiliarySymbols={program.auxiliarySymbols}
+              onAddAuxSymbol={onAddAuxSymbol}
+              onRemoveAuxSymbol={onRemoveAuxSymbol}
+              variant="dark"
+            />
+          )}
+
           <button
             type="button"
             className={styles.toolBtn}
@@ -678,6 +694,7 @@ export function FormalAndGraph({
           fromLabel={pendingFromLabel}
           toLabel={pendingToLabel}
           availableGamma={availableGamma}
+          onAddAuxSymbol={allowAuxiliarySymbols ? onAddAuxSymbol : undefined}
           onConfirm={handleConfirmTransition}
           onCancel={() => setPendingTransition(null)}
         />
@@ -697,6 +714,7 @@ export function FormalAndGraph({
             issues={issues}
             stateNames={stateNames}
             availableGamma={availableGamma}
+            onAddAuxSymbol={allowAuxiliarySymbols ? onAddAuxSymbol : undefined}
             onUpdateRule={onUpdateRule}
             onDeleteRule={onDeleteRule}
             onDeleteEdgeRules={onDeleteEdgeRules}

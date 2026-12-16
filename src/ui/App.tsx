@@ -569,6 +569,9 @@ export function App() {
               stateColors={stateColors}
               activeStateId={activeStateId}
               activeRuleBlockId={activeRuleBlockId}
+              allowAuxiliarySymbols={
+                isFreeLab || Boolean(selectedExercise?.allowAuxiliarySymbols)
+              }
               undoNotice={editor.undoNotice}
               canUndo={editor.canUndo}
               canRedo={editor.canRedo}
@@ -580,6 +583,8 @@ export function App() {
               onAddRule={editor.addRule}
               onUpdateRule={editor.updateRule}
               onDeleteRule={editor.deleteRule}
+              onAddAuxSymbol={editor.addAuxiliarySymbol}
+              onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
               onResetEmpty={editor.resetProgramToEmpty}
               onUndo={editor.undo}
               onRedo={editor.redo}
@@ -595,6 +600,9 @@ export function App() {
               activeStateId={activeStateId}
               activeTransition={activeTransition}
               graphFitSignal={graphFitSignal}
+              allowAuxiliarySymbols={
+                isFreeLab || Boolean(selectedExercise?.allowAuxiliarySymbols)
+              }
               undoNotice={editor.undoNotice}
               canUndo={editor.canUndo}
               canRedo={editor.canRedo}
@@ -609,6 +617,8 @@ export function App() {
               onDeleteEdgeRules={editor.deleteEdgeRules}
               onSetNodePosition={editor.setNodePosition}
               onClearNodePositions={editor.clearNodePositions}
+              onAddAuxSymbol={editor.addAuxiliarySymbol}
+              onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
               onUndo={editor.undo}
               onRedo={editor.redo}
               onDismissUndo={editor.dismissUndo}

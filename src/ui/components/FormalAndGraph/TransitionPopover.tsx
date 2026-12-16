@@ -18,6 +18,7 @@ type TransitionPopoverProps =
       fromLabel: string;
       toLabel: string;
       availableGamma: string[];
+      onAddAuxSymbol?: (raw: string) => string | null;
       onConfirm: (payload: {
         readSymbols: string[];
         readOthers: boolean;
@@ -36,6 +37,7 @@ type TransitionPopoverProps =
       issues: ValidationIssue[];
       stateNames: string[];
       availableGamma: string[];
+      onAddAuxSymbol?: (raw: string) => string | null;
       onUpdateRule: (
         stateId: string,
         ruleId: string,
@@ -108,6 +110,7 @@ export function TransitionPopover(props: TransitionPopoverProps) {
                 setReadSymbols(nextSymbols);
                 setReadOthers(nextOthers);
               }}
+              onAddAuxSymbol={props.onAddAuxSymbol}
             />
           </div>
 
@@ -235,6 +238,7 @@ export function TransitionPopover(props: TransitionPopoverProps) {
                           readOthers: nextOthers,
                         }))
                       }
+                      onAddAuxSymbol={props.onAddAuxSymbol}
                     />
                   </div>
 

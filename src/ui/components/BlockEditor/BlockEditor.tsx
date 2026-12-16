@@ -8,6 +8,7 @@ import { BLANK_SYMBOL } from '../../../engine/core/types';
 import type { HeadMove, ValidationIssue } from '../../../engine/core/types';
 import type { UndoNotice } from '../../hooks/useExerciseProgram';
 import type { StateColorScheme } from '../../stateColors';
+import { AuxSymbolsPopover } from '../AuxSymbolsPopover/AuxSymbolsPopover';
 import { IconClose, IconPlus, IconRedo, IconTrash, IconUndo } from '../Icons';
 import { MonoText } from '../MonoText';
 import styles from './BlockEditor.module.css';
@@ -21,6 +22,7 @@ interface BlockEditorProps {
   stateColors: Record<string, StateColorScheme>;
   activeStateId: string | null;
   activeRuleBlockId: string | null;
+  allowAuxiliarySymbols: boolean;
   undoNotice: UndoNotice | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -36,6 +38,8 @@ interface BlockEditorProps {
     updater: (rule: TMRuleBlock) => TMRuleBlock,
   ) => void;
   onDeleteRule: (stateId: string, ruleId: string) => void;
+  onAddAuxSymbol: (raw: string) => string | null;
+  onRemoveAuxSymbol: (symbol: string) => void;
   onResetEmpty: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -52,6 +56,7 @@ export function BlockEditor({
   stateColors,
   activeStateId,
   activeRuleBlockId,
+  allowAuxiliarySymbols,
   undoNotice,
   canUndo,
   canRedo,
@@ -63,6 +68,8 @@ export function BlockEditor({
   onAddRule,
   onUpdateRule,
   onDeleteRule,
+  onAddAuxSymbol,
+  onRemoveAuxSymbol,
   onResetEmpty,
   onUndo,
   onRedo,
@@ -129,6 +136,15 @@ export function BlockEditor({
             <IconPlus width={17} height={17} />
             <span>Nuevo estado</span>
           </button>
+
+          {allowAuxiliarySymbols && (
+            <AuxSymbolsPopover
+              auxiliarySymbols={program.auxiliarySymbols}
+              onAddAuxSymbol={onAddAuxSymbol}
+              onRemoveAuxSymbol={onRemoveAuxSymbol}
+              variant="light"
+            />
+          )}
 
           <button
             type="button"
@@ -339,6 +355,9 @@ export function BlockEditor({
                                 readSymbols: nextSymbols,
                                 readOthers: nextReadOthers,
                               }))
+                            }
+                            onAddAuxSymbol={
+                              allowAuxiliarySymbols ? onAddAuxSymbol : undefined
                             }
                           />
 
