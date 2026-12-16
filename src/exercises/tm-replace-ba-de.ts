@@ -41,7 +41,7 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       expectedAccepted: true,
       expectedTapeOutput: 'DHI',
       ifFails:
-        'Dos D seguidas antes de la E: si ya viste D y leés otra D, no vuelvas al inicio porque esa nueva D puede empezar DE.',
+        'Si ya viste una D y leés otra D, la primera ya no sirve, pero la nueva puede empezar un DE: seguí esperando una E.',
     },
     {
       id: 'ex1-bde',
@@ -77,7 +77,7 @@ export const tmReplaceBaDeExercise: TMCatalogExercise = {
       expectedAccepted: true,
       expectedTapeOutput: 'HIFG',
       ifFails:
-        'DE pegado a BA: después de reescribir HI, el cabezal tiene que avanzar parado sobre el siguiente símbolo sin comerse la B.',
+        'Después de reescribir HI, fijate que el cabezal quede de modo que la B siguiente se lea y no se saltee.',
     },
     {
       id: 'ex1-cab',

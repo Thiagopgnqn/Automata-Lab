@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   getMuted,
   playAccept,
@@ -20,8 +20,12 @@ import {
 import styles from './App.module.css';
 import { BlockEditor } from './components/BlockEditor/BlockEditor';
 import { ExerciseSidebar } from './components/ExerciseSidebar/ExerciseSidebar';
+import { FirstVisitTour } from './components/FirstVisitTour/FirstVisitTour';
+import {
+  hasSeenFirstVisitTour,
+  markFirstVisitTourSeen,
+} from './components/FirstVisitTour/tourStorage';
 import { FormalAndGraph } from './components/FormalAndGraph/FormalAndGraph';
-import { MascotSheet } from './components/Mascot/MascotSheet';
 import { TapeStage } from './components/TapeStage/TapeStage';
 import { TopBanner } from './components/TopBanner/TopBanner';
 import { useExerciseProgram } from './hooks/useExerciseProgram';
@@ -35,6 +39,15 @@ import { useTMSimulation } from './hooks/useTMSimulation';
 import { buildStateColorMap } from './stateColors';
 
 type WorkspaceTab = 'blocks' | 'graph';
+
+// Hoja de expresiones exclusiva de desarrollo; en producción no se importa ni se empaqueta.
+const DevMascotSheet = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/Mascot/MascotSheet').then((mod) => ({
+        default: mod.MascotSheet,
+      })),
+    )
+  : null;
 
 function getSigmaForExercise(exerciseId: string): string[] {
   if (exerciseId === TM_FREE_LAB_PRESET.id) {
@@ -50,6 +63,10 @@ export function App() {
   const [cabiSpeaks, setCabiSpeaksState] = useState<boolean>(() =>
     getCabiSpeaks(),
   );
+  const [tourOpen, setTourOpen] = useState<boolean>(
+    () => !hasSeenFirstVisitTour(),
+  );
+  const [tourTriggerCount, setTourTriggerCount] = useState<number>(0);
   const [suiteResult, setSuiteResult] = useState<TMExerciseSuiteResult | null>(
     null,
   );
@@ -187,6 +204,16 @@ export function App() {
     [simulation],
   );
 
+  const handleDismissTour = useCallback(() => {
+    markFirstVisitTourSeen();
+    setTourOpen(false);
+  }, []);
+
+  const handleReopenTour = useCallback(() => {
+    setTourOpen(true);
+    setTourTriggerCount((count) => count + 1);
+  }, []);
+
   useKeyboardShortcuts({
     onTogglePlay: handleTogglePlay,
     onStepForward: handleStepForward,
@@ -195,8 +222,12 @@ export function App() {
     onToggleMute: handleToggleMute,
   });
 
-  if (isMascotSheet) {
-    return <MascotSheet />;
+  if (import.meta.env.DEV && isMascotSheet && DevMascotSheet) {
+    return (
+      <Suspense fallback={null}>
+        <DevMascotSheet />
+      </Suspense>
+    );
   }
 
   const sigma = editor.compiled?.sigma ?? editor.program.inputAlphabet;
@@ -224,6 +255,7 @@ export function App() {
         onToggleMute={handleToggleMute}
         cabiSpeaks={cabiSpeaks}
         onToggleCabiSpeaks={handleToggleCabiSpeaks}
+        onOpenTour={handleReopenTour}
       />
 
       <div className={styles.workspace}>
@@ -255,6 +287,11 @@ export function App() {
         />
 
         <main className={styles.mainColumn}>
+          <FirstVisitTour
+            open={tourOpen}
+            reopenSignal={tourTriggerCount}
+            onDismiss={handleDismissTour}
+          />
           <TapeStage
             session={simulation.session}
             snapshot={simulation.snapshot}

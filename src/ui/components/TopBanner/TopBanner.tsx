@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BLANK_SYMBOL } from '../../../engine/core/types';
+import { FEEDBACK_URL } from '../../config';
 import {
   IconClose,
+  IconExternalLink,
   IconHelp,
   IconVolumeOff,
   IconVolumeOn,
@@ -13,6 +15,7 @@ interface TopBannerProps {
   onToggleMute: () => void;
   cabiSpeaks: boolean;
   onToggleCabiSpeaks: () => void;
+  onOpenTour: () => void;
 }
 
 export function TopBanner({
@@ -20,6 +23,7 @@ export function TopBanner({
   onToggleMute,
   cabiSpeaks,
   onToggleCabiSpeaks,
+  onOpenTour,
 }: TopBannerProps) {
   const [helpOpen, setHelpOpen] = useState(false);
   const popoverId = useId();
@@ -74,11 +78,11 @@ export function TopBanner({
             ref={helpButtonRef}
             type="button"
             className={styles.iconBtn}
-            aria-label="Atajos de teclado"
+            aria-label="Ayuda y atajos"
             aria-expanded={helpOpen}
             aria-controls={popoverId}
             onClick={() => setHelpOpen((open) => !open)}
-            title="Atajos de teclado"
+            title="Ayuda y atajos"
           >
             <IconHelp />
           </button>
@@ -156,6 +160,31 @@ export function TopBanner({
                 >
                   <span className={styles.switchKnob} />
                 </button>
+              </div>
+
+              <hr className={styles.popoverDivider} />
+
+              <div className={styles.popoverActions}>
+                <button
+                  type="button"
+                  className={styles.popoverActionBtn}
+                  onClick={() => {
+                    setHelpOpen(false);
+                    onOpenTour();
+                  }}
+                >
+                  <span>Ver recorrido inicial</span>
+                </button>
+
+                <a
+                  href={FEEDBACK_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.popoverLink}
+                >
+                  <span>Dejar un comentario</span>
+                  <IconExternalLink width={15} height={15} />
+                </a>
               </div>
             </div>
           )}

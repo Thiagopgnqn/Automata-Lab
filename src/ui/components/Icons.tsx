@@ -254,3 +254,13 @@ export function IconZoomOut(props: IconProps) {
     </svg>
   );
 }
+
+export function IconExternalLink(props: IconProps) {
+  return (
+    <svg {...BASE_PROPS} {...props}>
+      <path d="M14 5h5v5" />
+      <line x1="10" y1="14" x2="19" y2="5" />
+      <path d="M19 13v6H5V5h6" />
+    </svg>
+  );
+}

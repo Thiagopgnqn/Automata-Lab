@@ -220,6 +220,37 @@
   transform: translateX(20px);
 }
 
+.popoverActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.popoverActionBtn,
+.popoverLink {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-ctrl);
+  border: 1px solid var(--border-sidebar);
+  background-color: var(--bg-sidebar-elevated);
+  color: var(--text-bone);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  transition: background-color 140ms ease;
+}
+
+.popoverActionBtn:hover,
+.popoverLink:hover {
+  background-color: var(--bg-sidebar-hover);
+}
+
 @media (min-width: 640px) {
   .muteLabel {
     display: inline;
