@@ -1,17 +1,20 @@
 import { BLANK_SYMBOL } from '../engine/core/types';
 import type { TMBlockProgram } from '../engine/automata/tm/types';
+import { tmDemoBinaryIncExercise } from './tm-demo-binary-inc';
 import { tmFinalCopiarOrdenarExercise } from './tm-final-copiar-ordenar';
 import { tmReplaceBaDeExercise } from './tm-replace-ba-de';
 import { tmWarmupExercise } from './tm-warmup';
 import type { TMCatalogExercise, TMFreeLabPreset } from './types';
 
 export * from './types';
+export { tmDemoBinaryIncExercise } from './tm-demo-binary-inc';
 export { tmWarmupExercise } from './tm-warmup';
 export { tmReplaceBaDeExercise } from './tm-replace-ba-de';
 export { tmFinalCopiarOrdenarExercise } from './tm-final-copiar-ordenar';
 
 /** Lista ordenada de ejercicios disponibles para Máquina de Turing. */
 export const TM_EXERCISES: TMCatalogExercise[] = [
+  tmDemoBinaryIncExercise,
   tmReplaceBaDeExercise,
   tmFinalCopiarOrdenarExercise,
   tmWarmupExercise,

@@ -40,6 +40,7 @@ interface BlockEditorProps {
   onDeleteRule: (stateId: string, ruleId: string) => void;
   onAddAuxSymbol: (raw: string) => string | null;
   onRemoveAuxSymbol: (symbol: string) => void;
+  resetButtonLabel?: string;
   onResetEmpty: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -70,6 +71,7 @@ export function BlockEditor({
   onDeleteRule,
   onAddAuxSymbol,
   onRemoveAuxSymbol,
+  resetButtonLabel = 'Empezar de cero',
   onResetEmpty,
   onUndo,
   onRedo,
@@ -151,7 +153,7 @@ export function BlockEditor({
             className={styles.secondaryActionBtn}
             onClick={onResetEmpty}
           >
-            Empezar de cero
+            {resetButtonLabel}
           </button>
         </div>
 

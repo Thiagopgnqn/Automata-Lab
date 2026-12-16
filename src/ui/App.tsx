@@ -69,6 +69,13 @@ function getDefaultTapeInput(exerciseId: string): string {
   return getTMExerciseById(exerciseId).defaultTapeInput;
 }
 
+function getInitialProgramForExercise(exerciseId: string) {
+  if (exerciseId === TM_FREE_LAB_PRESET.id) {
+    return undefined;
+  }
+  return getTMExerciseById(exerciseId).initialProgram;
+}
+
 // Hoja de expresiones exclusiva de desarrollo; en producción no se importa ni se empaqueta.
 const DevMascotSheet = import.meta.env.DEV
   ? lazy(() =>
@@ -137,7 +144,11 @@ export function App() {
     [selectedId],
   );
 
-  const editor = useExerciseProgram(selectedId, exerciseSigma);
+  const editor = useExerciseProgram(
+    selectedId,
+    exerciseSigma,
+    selectedExercise?.initialProgram,
+  );
 
   const simulation = useTMSimulation(
     editor.compiled,
@@ -309,6 +320,7 @@ export function App() {
         const previousTargetSnapshot = loadStoredEditorState(
           targetId,
           targetSigma,
+          getInitialProgramForExercise(targetId),
         );
         saveStoredEditorState(
           targetId,
@@ -585,6 +597,11 @@ export function App() {
               onDeleteRule={editor.deleteRule}
               onAddAuxSymbol={editor.addAuxiliarySymbol}
               onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
+              resetButtonLabel={
+                selectedExercise?.initialProgram
+                  ? 'Restaurar ejemplo'
+                  : 'Empezar de cero'
+              }
               onResetEmpty={editor.resetProgramToEmpty}
               onUndo={editor.undo}
               onRedo={editor.redo}

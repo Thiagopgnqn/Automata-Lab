@@ -113,14 +113,20 @@ function sanitizeNodePositions(raw: unknown): NodePositionsMap {
 export function loadStoredEditorState(
   exerciseId: string,
   sigma: string[],
+  createInitialProgram?: () => TMBlockProgram,
 ): EditorSnapshot {
+  const buildFallbackProgram = () =>
+    createInitialProgram
+      ? createInitialProgram()
+      : createDefaultEmptyProgram(sigma);
+
   if (typeof window === 'undefined') {
-    return { program: createDefaultEmptyProgram(sigma), nodePositions: {} };
+    return { program: buildFallbackProgram(), nodePositions: {} };
   }
   try {
     const raw = window.localStorage.getItem(getProgramStorageKey(exerciseId));
     if (!raw) {
-      return { program: createDefaultEmptyProgram(sigma), nodePositions: {} };
+      return { program: buildFallbackProgram(), nodePositions: {} };
     }
     const parsed = JSON.parse(raw) as Partial<StoredProgramPayload>;
     if (
@@ -128,7 +134,7 @@ export function loadStoredEditorState(
       parsed.version !== PROGRAM_STORAGE_VERSION ||
       !isValidStoredProgram(parsed.program)
     ) {
-      return { program: createDefaultEmptyProgram(sigma), nodePositions: {} };
+      return { program: buildFallbackProgram(), nodePositions: {} };
     }
     return {
       program: {
@@ -144,7 +150,7 @@ export function loadStoredEditorState(
       nodePositions: sanitizeNodePositions(parsed.nodePositions),
     };
   } catch {
-    return { program: createDefaultEmptyProgram(sigma), nodePositions: {} };
+    return { program: buildFallbackProgram(), nodePositions: {} };
   }
 }
 
@@ -275,10 +281,11 @@ export interface UseExerciseProgramResult {
 export function useExerciseProgram(
   exerciseId: string,
   sigma: string[],
+  createInitialProgram?: () => TMBlockProgram,
 ): UseExerciseProgramResult {
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
-    present: loadStoredEditorState(exerciseId, sigma),
+    present: loadStoredEditorState(exerciseId, sigma, createInitialProgram),
     future: [],
   }));
   const [debouncedProgram, setDebouncedProgram] = useState<TMBlockProgram>(
@@ -293,14 +300,18 @@ export function useExerciseProgram(
   useEffect(() => {
     if (prevExerciseIdRef.current !== exerciseId) {
       prevExerciseIdRef.current = exerciseId;
-      const loaded = loadStoredEditorState(exerciseId, sigma);
+      const loaded = loadStoredEditorState(
+        exerciseId,
+        sigma,
+        createInitialProgram,
+      );
       const fresh: HistoryState = { past: [], present: loaded, future: [] };
       historyRef.current = fresh;
       setHistory(fresh);
       setDebouncedProgram(loaded.program);
       setUndoNotice(null);
     }
-  }, [exerciseId, sigma]);
+  }, [exerciseId, sigma, createInitialProgram]);
 
   useEffect(() => {
     saveStoredEditorState(
@@ -693,14 +704,18 @@ export function useExerciseProgram(
   const resetProgramToEmpty = useCallback(() => {
     commitChange(
       (curr) => ({
-        program: createDefaultEmptyProgram(
-          exerciseId === 'free-lab' ? curr.program.inputAlphabet : sigma,
-        ),
+        program: createInitialProgram
+          ? createInitialProgram()
+          : createDefaultEmptyProgram(
+              exerciseId === 'free-lab' ? curr.program.inputAlphabet : sigma,
+            ),
         nodePositions: {},
       }),
-      'Reiniciaste los bloques a cero.',
+      createInitialProgram
+        ? 'Restauraste la máquina de ejemplo.'
+        : 'Reiniciaste los bloques a cero.',
     );
-  }, [commitChange, exerciseId, sigma]);
+  }, [commitChange, createInitialProgram, exerciseId, sigma]);
 
   const undo = useCallback(() => {
     setHistory((prev) => {

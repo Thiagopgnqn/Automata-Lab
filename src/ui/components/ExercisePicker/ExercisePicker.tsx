@@ -14,6 +14,7 @@ interface PickerOption {
   title: string;
   subtitle: string;
   meta: string;
+  isDemo?: boolean;
 }
 
 function capitalizeFirst(text: string): string {
@@ -36,7 +37,7 @@ function splitExerciseTitle(rawTitle: string): { title: string; subtitle: string
 }
 
 /**
- * Selector principal y visible de desafíos y Laboratorio Libre,
+ * Selector principal y visible de desafíos, demo lista para probar y Laboratorio Libre,
  * ubicado arriba del espacio de trabajo para elegir qué hacer de un vistazo.
  */
 export function ExercisePicker({
@@ -48,11 +49,13 @@ export function ExercisePicker({
   const options: PickerOption[] = [
     ...exercises.map((exercise) => {
       const { title, subtitle } = splitExerciseTitle(exercise.title);
+      const isDemo = exercise.difficulty === 'demo';
       return {
         id: exercise.id,
         title,
-        subtitle,
-        meta: `${exercise.testCases.length} casos`,
+        subtitle: isDemo ? `${subtitle} · Lista para Play` : subtitle,
+        meta: isDemo ? 'Demo' : `${exercise.testCases.length} casos`,
+        isDemo,
       };
     }),
     {
@@ -77,8 +80,8 @@ export function ExercisePicker({
               key={option.id}
               type="button"
               className={`${styles.optionBtn} ${
-                isSelected ? styles.optionBtnActive : ''
-              }`}
+                option.isDemo ? styles.optionBtnDemo : ''
+              } ${isSelected ? styles.optionBtnActive : ''}`}
               aria-pressed={isSelected}
               onClick={() => onSelectExercise(option.id)}
             >

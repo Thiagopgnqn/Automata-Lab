@@ -52,6 +52,11 @@
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
+.optionBtnDemo {
+  grid-column: 1 / -1;
+  border-top-color: var(--band-tm);
+}
+
 .optionBtn:hover:not(.optionBtnActive) {
   background-color: var(--bg-sand-deep);
 }
@@ -88,6 +93,10 @@
   color: var(--text-muted);
 }
 
+.optionBtnDemo:not(.optionBtnActive) .optionMeta {
+  color: var(--accent-tm-text);
+}
+
 .optionBtnActive .optionMeta {
   color: #f6c48f;
 }
@@ -114,11 +123,11 @@
   }
 
   .optionTitle {
-    font-size: 1.26rem;
+    font-size: 1.24rem;
   }
 
   .optionSubtitle {
-    font-size: 0.82rem;
+    font-size: 0.81rem;
   }
 }
 
@@ -128,7 +137,15 @@
   }
 
   .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.65rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .optionBtnDemo {
+    grid-column: auto;
+  }
+
+  .optionTitle {
+    font-size: 1.18rem;
   }
 }
