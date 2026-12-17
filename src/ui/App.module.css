@@ -168,6 +168,46 @@
   color: var(--text-bone);
 }
 
+.guideToggleBtn {
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-ctrl);
+  border: 2px solid var(--accent-tm-text);
+  background-color: #fffdf8;
+  color: var(--accent-tm-text);
+  font-weight: 700;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.guideToggleBtn:hover:not(.guideToggleBtnActive) {
+  background-color: var(--bg-sand-deep);
+}
+
+.guideToggleBtnActive {
+  background-color: var(--accent-tm-text);
+  color: #ffffff;
+}
+
+.editorWithGuide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.editorMainPane {
+  min-width: 0;
+  order: 2;
+}
+
+.guideSidePane {
+  min-width: 0;
+  order: 1;
+}
+
 @media (min-width: 768px) {
   .shell {
     padding-bottom: 2rem;
@@ -179,5 +219,17 @@
     padding: 1.2rem 1.5rem 2.75rem;
     grid-template-columns: 320px minmax(0, 1fr);
     gap: 1.75rem;
+  }
+
+  .editorWithGuideOpen {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .editorMainPane {
+    order: 1;
+  }
+
+  .guideSidePane {
+    order: 2;
   }
 }

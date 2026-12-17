@@ -18,6 +18,7 @@ import {
   getTMExerciseById,
   tmReplaceBaDeExercise,
 } from '../exercises';
+import { getGuideForExercise } from '../guides';
 import styles from './App.module.css';
 import { BlockEditor } from './components/BlockEditor/BlockEditor';
 import { ExercisePicker } from './components/ExercisePicker/ExercisePicker';
@@ -28,7 +29,14 @@ import {
   markFirstVisitTourSeen,
 } from './components/FirstVisitTour/tourStorage';
 import { FormalAndGraph } from './components/FormalAndGraph/FormalAndGraph';
-import { IconClose, IconDownload, IconUndo, IconUpload } from './components/Icons';
+import {
+  IconClose,
+  IconDownload,
+  IconHelp,
+  IconUndo,
+  IconUpload,
+} from './components/Icons';
+import { SocraticGuidePanel } from './components/SocraticGuide/SocraticGuidePanel';
 import { TapeStage } from './components/TapeStage/TapeStage';
 import { TopBanner } from './components/TopBanner/TopBanner';
 import {
@@ -43,6 +51,7 @@ import {
   setCabiSpeaks,
   type EvaluationFeedback,
 } from './hooks/useMascotMood';
+import { useSocraticGuide } from './hooks/useSocraticGuide';
 import { useTMSimulation } from './hooks/useTMSimulation';
 import {
   MAX_MACHINE_FILE_BYTES,
@@ -104,6 +113,7 @@ export function App() {
   );
   const [tourTriggerCount, setTourTriggerCount] = useState<number>(0);
   const [graphFitSignal, setGraphFitSignal] = useState<number>(0);
+  const [guideOpen, setGuideOpen] = useState<boolean>(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [crossImportUndo, setCrossImportUndo] =
     useState<CrossExerciseUndoState | null>(null);
@@ -143,6 +153,18 @@ export function App() {
     () => getSigmaForExercise(selectedId),
     [selectedId],
   );
+
+  const activeGuide = useMemo(
+    () => getGuideForExercise(selectedId),
+    [selectedId],
+  );
+  const guideState = useSocraticGuide(activeGuide);
+
+  useEffect(() => {
+    if (!activeGuide) {
+      setGuideOpen(false);
+    }
+  }, [activeGuide]);
 
   const editor = useExerciseProgram(
     selectedId,
@@ -504,6 +526,27 @@ export function App() {
             </div>
 
             <div className={styles.transferBar}>
+              {activeGuide && guideState && (
+                <button
+                  type="button"
+                  className={`${styles.guideToggleBtn} ${
+                    guideOpen ? styles.guideToggleBtnActive : ''
+                  }`}
+                  aria-expanded={guideOpen}
+                  aria-pressed={guideOpen}
+                  onClick={() => setGuideOpen((open) => !open)}
+                >
+                  <IconHelp width={16} height={16} />
+                  <span>
+                    {guideState.completedCount > 0 && !guideState.isFinalScreen
+                      ? `Cabi te pregunta (${guideState.completedCount}/${guideState.totalSteps})`
+                      : guideState.isFinalScreen
+                        ? 'Cabi te pregunta (Cierre)'
+                        : 'Cabi te pregunta'}
+                  </span>
+                </button>
+              )}
+
               <input
                 ref={importInputRef}
                 type="file"
@@ -574,73 +617,99 @@ export function App() {
             </div>
           )}
 
-          {activeTab === 'blocks' ? (
-            <BlockEditor
-              program={editor.program}
-              issues={editor.issues}
-              stateColors={stateColors}
-              activeStateId={activeStateId}
-              activeRuleBlockId={activeRuleBlockId}
-              allowAuxiliarySymbols={
-                isFreeLab || Boolean(selectedExercise?.allowAuxiliarySymbols)
-              }
-              undoNotice={editor.undoNotice}
-              canUndo={editor.canUndo}
-              canRedo={editor.canRedo}
-              onAddState={editor.addState}
-              onUpdateStateName={editor.updateStateName}
-              onToggleInitial={editor.toggleInitialState}
-              onToggleFinal={editor.toggleFinalState}
-              onDeleteState={editor.deleteState}
-              onAddRule={editor.addRule}
-              onUpdateRule={editor.updateRule}
-              onDeleteRule={editor.deleteRule}
-              onAddAuxSymbol={editor.addAuxiliarySymbol}
-              onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
-              resetButtonLabel={
-                selectedExercise?.initialProgram
-                  ? 'Restaurar ejemplo'
-                  : 'Empezar de cero'
-              }
-              onResetEmpty={editor.resetProgramToEmpty}
-              onUndo={editor.undo}
-              onRedo={editor.redo}
-              onDismissUndo={editor.dismissUndo}
-            />
-          ) : (
-            <FormalAndGraph
-              program={editor.program}
-              compiled={editor.compiled}
-              issues={editor.issues}
-              nodePositions={editor.nodePositions}
-              stateColors={stateColors}
-              activeStateId={activeStateId}
-              activeTransition={activeTransition}
-              graphFitSignal={graphFitSignal}
-              allowAuxiliarySymbols={
-                isFreeLab || Boolean(selectedExercise?.allowAuxiliarySymbols)
-              }
-              undoNotice={editor.undoNotice}
-              canUndo={editor.canUndo}
-              canRedo={editor.canRedo}
-              onAddStateAtPosition={editor.addStateAtPosition}
-              onUpdateStateName={editor.updateStateName}
-              onToggleInitial={editor.toggleInitialState}
-              onToggleFinal={editor.toggleFinalState}
-              onDeleteState={editor.deleteState}
-              onAddCustomRule={editor.addCustomRule}
-              onUpdateRule={editor.updateRule}
-              onDeleteRule={editor.deleteRule}
-              onDeleteEdgeRules={editor.deleteEdgeRules}
-              onSetNodePosition={editor.setNodePosition}
-              onClearNodePositions={editor.clearNodePositions}
-              onAddAuxSymbol={editor.addAuxiliarySymbol}
-              onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
-              onUndo={editor.undo}
-              onRedo={editor.redo}
-              onDismissUndo={editor.dismissUndo}
-            />
-          )}
+          <div
+            className={`${styles.editorWithGuide} ${
+              guideOpen && activeGuide && guideState
+                ? styles.editorWithGuideOpen
+                : ''
+            }`}
+          >
+            <div className={styles.editorMainPane}>
+              {activeTab === 'blocks' ? (
+                <BlockEditor
+                  program={editor.program}
+                  issues={editor.issues}
+                  stateColors={stateColors}
+                  activeStateId={activeStateId}
+                  activeRuleBlockId={activeRuleBlockId}
+                  allowAuxiliarySymbols={
+                    isFreeLab || Boolean(selectedExercise?.allowAuxiliarySymbols)
+                  }
+                  undoNotice={editor.undoNotice}
+                  canUndo={editor.canUndo}
+                  canRedo={editor.canRedo}
+                  onAddState={editor.addState}
+                  onUpdateStateName={editor.updateStateName}
+                  onToggleInitial={editor.toggleInitialState}
+                  onToggleFinal={editor.toggleFinalState}
+                  onDeleteState={editor.deleteState}
+                  onAddRule={editor.addRule}
+                  onUpdateRule={editor.updateRule}
+                  onDeleteRule={editor.deleteRule}
+                  onAddAuxSymbol={editor.addAuxiliarySymbol}
+                  onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
+                  resetButtonLabel={
+                    selectedExercise?.initialProgram
+                      ? 'Restaurar ejemplo'
+                      : 'Empezar de cero'
+                  }
+                  onResetEmpty={editor.resetProgramToEmpty}
+                  onUndo={editor.undo}
+                  onRedo={editor.redo}
+                  onDismissUndo={editor.dismissUndo}
+                />
+              ) : (
+                <FormalAndGraph
+                  program={editor.program}
+                  compiled={editor.compiled}
+                  issues={editor.issues}
+                  nodePositions={editor.nodePositions}
+                  stateColors={stateColors}
+                  activeStateId={activeStateId}
+                  activeTransition={activeTransition}
+                  graphFitSignal={graphFitSignal}
+                  allowAuxiliarySymbols={
+                    isFreeLab || Boolean(selectedExercise?.allowAuxiliarySymbols)
+                  }
+                  undoNotice={editor.undoNotice}
+                  canUndo={editor.canUndo}
+                  canRedo={editor.canRedo}
+                  onAddStateAtPosition={editor.addStateAtPosition}
+                  onUpdateStateName={editor.updateStateName}
+                  onToggleInitial={editor.toggleInitialState}
+                  onToggleFinal={editor.toggleFinalState}
+                  onDeleteState={editor.deleteState}
+                  onAddCustomRule={editor.addCustomRule}
+                  onUpdateRule={editor.updateRule}
+                  onDeleteRule={editor.deleteRule}
+                  onDeleteEdgeRules={editor.deleteEdgeRules}
+                  onSetNodePosition={editor.setNodePosition}
+                  onClearNodePositions={editor.clearNodePositions}
+                  onAddAuxSymbol={editor.addAuxiliarySymbol}
+                  onRemoveAuxSymbol={editor.removeAuxiliarySymbol}
+                  onUndo={editor.undo}
+                  onRedo={editor.redo}
+                  onDismissUndo={editor.dismissUndo}
+                />
+              )}
+            </div>
+
+            {guideOpen && activeGuide && guideState && selectedExercise && (
+              <div className={styles.guideSidePane}>
+                <SocraticGuidePanel
+                  guide={activeGuide}
+                  guideState={guideState}
+                  exerciseStatement={selectedExercise.statement}
+                  stateNames={stateNames}
+                  isCompiled={Boolean(editor.compiled)}
+                  suiteResult={suiteResult}
+                  onClose={() => setGuideOpen(false)}
+                  onLoadTapeInput={handleLoadTestCase}
+                  onRunSuite={handleRunSuite}
+                />
+              </div>
+            )}
+          </div>
         </main>
       </div>
     </div>
